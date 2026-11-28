@@ -118,7 +118,7 @@ number. Kind fields:
 - `figures`: `items: [{value, label, em}]`. The first item is the lead. At most three.
 - `pipelines`: `lanes: [{label, muted, steps: [{text, gate}]}]`. Two lanes; mark the weak one `muted`. 3 to 5 steps each.
 - `terms`: `items: [{term, text, em}]`, 3 to 6 rows. Term at most 4 words, text one sentence.
-- `schematic`: `nodes: [{id, label, sub, col, row, gate}]`, `edges: [[from, to, label]]`. 3 to 5 columns, at most 3 rows, at most 12 nodes. Keep `sub` under 26 characters. An edge back to an earlier row in the same column is drawn as the retry loop. Leave labels off edges that cross between columns.
+- `schematic`: `nodes: [{id, label, sub, col, row, gate}]`, `edges: [[from, to, label]]`. 3 to 5 columns, at most 3 rows, at most 12 nodes. Keep `sub` under 26 characters. An edge back to an earlier row in the same column is drawn as the dashed amber retry loop, so use one only for a real retry or feedback path; draw "tested by" or "reads" links forwards. Leave labels off edges that cross between columns.
 - `trace`: `steps: [{stage, result | caught + by, text, final}]`, 4 to 5 steps; optional `caption`.
 - `chronology`: `events: [{date, title, em}]`, 4 to 5 events, in date order. Titles only; the why goes in notes.
 - `estimates`: `rows: [{label, sub, value, lo, hi, em}]`, values in percent.

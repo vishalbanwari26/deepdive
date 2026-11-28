@@ -9,6 +9,7 @@ Usage: python3 collect.py REPO_PATH OUT_JSON
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,7 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 SESSION_ROOT = Path.home() / ".claude" / "projects"
-CODE_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".rs", ".kt", ".java"}
+CODE_SUFFIXES = {".py", ".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs", ".cjs", ".go", ".rs", ".kt", ".java"}
 DECISION = re.compile(
     r"\b(instead of|switched|chose|decided|trade-?off|tried|didn't work|failed|"
     r"rather than|went with|dropped|replaced|because|turned out|root cause)\b",
@@ -123,7 +124,7 @@ def edited_files(record: dict) -> list[str]:
     paths = []
     for block in content:
         if block.get("type") == "tool_use" and block.get("name") in {"Edit", "Write", "MultiEdit"}:
-            paths.append(str(block.get("input", {}).get("file_path", "")))
+            paths.append(os.path.expanduser(str(block.get("input", {}).get("file_path", ""))))
     return paths
 
 
