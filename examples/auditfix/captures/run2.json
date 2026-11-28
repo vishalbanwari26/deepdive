@@ -1,0 +1,7 @@
+{
+  "command": "jq -r '.run_2_job.migration.history[] | \"attempt \\(.attempt)   \\(.error // \"passed sandbox and recheck\")\"' examples/live_runs.json",
+  "output": "attempt 1   [POL-2.2] still unresolved: Columns remain NOT NULL but `at` is still TEXT, not a typed UTC timestamp.\nattempt 2   SQL error: CHECK constraint failed: at GLOB '*T*Z'\nattempt 3   passed sandbox and recheck",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:19:51+00:00",
+  "repo": "auditfix"
+}

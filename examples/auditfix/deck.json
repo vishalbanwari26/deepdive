@@ -1,0 +1,458 @@
+{
+  "title": "auditfix, a project deep dive",
+  "slides": [
+    {
+      "kind": "cover",
+      "section": "auditfix",
+      "name": "auditfix",
+      "line": "An agent that fixes policy gaps in a database, and proves each fix first.",
+      "minutes": 1,
+      "sources": [
+        "examples/live_runs.json, run 2",
+        "README.md:51"
+      ],
+      "figures": [
+        {
+          "value": "3 of 4",
+          "label": "live runs verified",
+          "em": true
+        },
+        {
+          "value": "0 bytes",
+          "label": "written to the real database"
+        }
+      ],
+      "shot": {
+        "capture": "captures/migration.json",
+        "hideCommand": true,
+        "highlight": "FOREIGN KEY\\(user_id\\) REFERENCES users\\(id\\)",
+        "dim": "^--",
+        "size": 19,
+        "cols": 62
+      },
+      "notes": "auditfix reads a database, audits it against a written policy, and proposes a SQL migration to fix what it finds. On the right is a real migration it wrote in a live run: it rebuilds access_log with the foreign key the policy asks for. That one passed on the third attempt, and I'll show you why. Three of four live runs ended with a verified migration, and the real database was never written to."
+    },
+    {
+      "kind": "pipelines",
+      "section": "The problem",
+      "title": "Writing the SQL is easy. Trusting it is not.",
+      "minutes": 1,
+      "sources": [
+        "README.md:3",
+        "README.md:57-64"
+      ],
+      "lanes": [
+        {
+          "label": "Usual",
+          "muted": true,
+          "steps": [
+            {
+              "text": "Model writes SQL"
+            },
+            {
+              "text": "Run on production"
+            },
+            {
+              "text": "Hope"
+            }
+          ]
+        },
+        {
+          "label": "auditfix",
+          "steps": [
+            {
+              "text": "Cites a real clause",
+              "gate": true
+            },
+            {
+              "text": "Second model agrees",
+              "gate": true
+            },
+            {
+              "text": "Runs on a copy",
+              "gate": true
+            },
+            {
+              "text": "Finding resolved",
+              "gate": true
+            },
+            {
+              "text": "Human decides"
+            }
+          ]
+        }
+      ],
+      "notes": "The usual pattern is to let a model write SQL and run it. Nothing is checked. In auditfix every model output has to pass a gate, the amber mark, before it moves on. A finding has to cite a clause that exists. A second, larger model has to agree the clause supports it. The migration runs on a copy, and the judge checks the finding is really resolved. If anything fails, the error goes back to the writer, three attempts at most. A human gets a proposal, never a change."
+    },
+    {
+      "kind": "schematic",
+      "section": "Architecture",
+      "title": "A gate after every model step",
+      "minutes": 2,
+      "sources": [
+        "app/graph.py",
+        "app/main.py",
+        "imports between app modules"
+      ],
+      "nodes": [
+        {
+          "id": "api",
+          "label": "FastAPI",
+          "sub": "202 + job id",
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "store",
+          "label": "Job store",
+          "sub": "SQLite",
+          "col": 0,
+          "row": 2
+        },
+        {
+          "id": "runner",
+          "label": "Runner",
+          "sub": "asyncio",
+          "col": 1,
+          "row": 1
+        },
+        {
+          "id": "auditor",
+          "label": "Auditor",
+          "sub": "read-only tools",
+          "col": 2,
+          "row": 0
+        },
+        {
+          "id": "grounding",
+          "label": "Grounding",
+          "sub": "allowlist",
+          "col": 2,
+          "row": 1,
+          "gate": true
+        },
+        {
+          "id": "judge",
+          "label": "Judge",
+          "sub": "gpt-oss-120b",
+          "col": 2,
+          "row": 2,
+          "gate": true
+        },
+        {
+          "id": "engineer",
+          "label": "Engineer",
+          "sub": "gpt-oss-20b",
+          "col": 3,
+          "row": 0
+        },
+        {
+          "id": "sandbox",
+          "label": "Sandbox",
+          "sub": "copy of the DB",
+          "col": 3,
+          "row": 1,
+          "gate": true
+        },
+        {
+          "id": "recheck",
+          "label": "Recheck",
+          "sub": "gpt-oss-120b",
+          "col": 3,
+          "row": 2,
+          "gate": true
+        },
+        {
+          "id": "out",
+          "label": "Proposal",
+          "col": 4,
+          "row": 2
+        }
+      ],
+      "edges": [
+        [
+          "api",
+          "runner"
+        ],
+        [
+          "store",
+          "runner"
+        ],
+        [
+          "runner",
+          "auditor"
+        ],
+        [
+          "auditor",
+          "grounding"
+        ],
+        [
+          "grounding",
+          "judge"
+        ],
+        [
+          "judge",
+          "engineer"
+        ],
+        [
+          "engineer",
+          "sandbox"
+        ],
+        [
+          "sandbox",
+          "recheck"
+        ],
+        [
+          "recheck",
+          "engineer",
+          "retry ×3"
+        ],
+        [
+          "recheck",
+          "out"
+        ]
+      ],
+      "notes": "The API saves a job and returns 202 straight away, and a runner starts a LangGraph pipeline in an asyncio task. The auditor is an agent loop with two read-only tools. Its report goes through a deterministic allowlist, then the judge. Only supported findings reach the engineer, a smaller model. Its migration goes through the sandbox, then the recheck, and any failure loops back with the error. The amber boxes are the gates. The writer never grades itself."
+    },
+    {
+      "kind": "terminal",
+      "section": "The sandbox",
+      "title": "Four unsafe migrations, four refusals",
+      "minutes": 1,
+      "sources": [
+        "captures/sandbox.json",
+        "app/sandbox.py",
+        "tests/test_sandbox.py"
+      ],
+      "capture": "captures/sandbox.json",
+      "command": "python -m examples.sandbox_demo",
+      "highlight": "^(REFUSED|PASS)",
+      "size": 23,
+      "cols": 84,
+      "notes": "This is the sandbox on its own, no model involved, running five migrations against invented databases. One passes. Four are refused, each with a reason a person can read: an orphan row that would break a foreign key, rows lost by a drop and recreate, an ATTACH to another database, and a runaway query. It copies the database, applies the migration to the copy, checks it, and deletes the copy. The real file is never opened for writing."
+    },
+    {
+      "kind": "terminal",
+      "section": "The hard part",
+      "title": "Run 2: wrong twice, caught twice",
+      "minutes": 1.5,
+      "sources": [
+        "captures/run2.json",
+        "examples/live_runs.json, run 2",
+        "README.md:54"
+      ],
+      "capture": "captures/run2.json",
+      "hideCommand": true,
+      "highlight": "^attempt \\d",
+      "size": 26,
+      "cols": 76,
+      "notes": "This is the real retry history from a live run. Attempt one looked fine, but the recheck found policy clause 2.2 still unresolved. Attempt two added a CHECK constraint, and the sandbox caught that the existing rows would violate it, with SQLite's own error. Attempt three passed both. Each error was the input to the next attempt. Without the gates, attempt one would have been handed to someone as a fix.",
+      "steps": [
+        {
+          "stage": "Attempt 1",
+          "caught": true,
+          "by": "Caught by recheck"
+        },
+        {
+          "stage": "Attempt 2",
+          "caught": true,
+          "by": "Caught by sandbox"
+        },
+        {
+          "stage": "Attempt 3",
+          "result": "Passed both"
+        },
+        {
+          "stage": "Result",
+          "result": "Proposal",
+          "final": true
+        }
+      ]
+    },
+    {
+      "kind": "chronology",
+      "section": "Decisions",
+      "title": "Most decisions were about failure",
+      "minutes": 1.5,
+      "sources": [
+        "build session 898a38d7",
+        "commit 1d96775",
+        "README.md:137-144"
+      ],
+      "events": [
+        {
+          "date": "9 Nov",
+          "title": "Jobs survive restarts"
+        },
+        {
+          "date": "9 Nov",
+          "title": "Tool errors are data"
+        },
+        {
+          "date": "10 Nov",
+          "title": "Declines are listed"
+        },
+        {
+          "date": "11 Nov",
+          "title": "Fail fast at token caps",
+          "em": true
+        },
+        {
+          "date": "12 Nov",
+          "title": "Four runs, not one"
+        }
+      ],
+      "notes": "I built this with a coding agent and made the design calls myself; the session log records each one. Almost all of them were about failure. A job interrupted by a restart is marked failed with a reason instead of saying running forever. Tool errors come back as data the agent can act on. Findings the engineer can't fix are listed, never dropped. At Groq's daily token cap, calls used to hang for three minutes each; now they stop at once. And because the auditor varies, I ran it four times, not once."
+    },
+    {
+      "kind": "estimates",
+      "section": "Results",
+      "title": "A good judge is still not enough",
+      "minutes": 1,
+      "sources": [
+        "README.md:165-166",
+        "evals/aggrefact.py"
+      ],
+      "rows": [
+        {
+          "label": "gpt-oss-120b",
+          "sub": "accuracy",
+          "value": 86,
+          "lo": 78,
+          "hi": 91
+        },
+        {
+          "label": "qwen3.8-27b",
+          "sub": "accuracy",
+          "value": 81,
+          "lo": 72,
+          "hi": 87
+        },
+        {
+          "label": "Wrongly accepted",
+          "sub": "unsupported claims",
+          "value": 14,
+          "lo": 7,
+          "hi": 28,
+          "em": true
+        }
+      ],
+      "notes": "I measured the judge on 100 rows of LLM-AggreFact, a public benchmark. The pipeline's judge got 86%, with a 95% interval of 78 to 91. Qwen got 81%, and the intervals overlap, so I can't call one better. The amber row is the one that matters: both accepted about one unsupported claim in seven. That's why the judge is never the only gate."
+    },
+    {
+      "kind": "terms",
+      "section": "Limits",
+      "title": "What it still gets wrong",
+      "minutes": 1,
+      "sources": [
+        "README.md:55",
+        "README.md:149-152"
+      ],
+      "items": [
+        {
+          "term": "Cosmetic fixes pass",
+          "text": "TEXT to DATETIME fooled the judge",
+          "em": true
+        },
+        {
+          "term": "Declines go unchecked",
+          "text": "Fixable findings get declined"
+        },
+        {
+          "term": "Rows, not contents",
+          "text": "Dropping a column passes"
+        },
+        {
+          "term": "Four runs",
+          "text": "An example, not a rate"
+        }
+      ],
+      "notes": "Run four is the honest weak spot. The engineer changed a column from TEXT to DATETIME, which in SQLite changes nothing, and the judge accepted it, because it reads schema text, not behaviour. Next would be a check on stored values. The engineer also declines findings it could fix, and nothing checks that. The sandbox counts rows, so dropping a column passes. And four runs are an example, not a success rate; the next step is a labelled eval set on this policy."
+    },
+    {
+      "kind": "terms",
+      "appendix": true,
+      "section": "Constraints",
+      "title": "Built for a small model on a free API",
+      "minutes": 0,
+      "sources": [
+        "README.md:137-144",
+        "README.md:155"
+      ],
+      "items": [
+        {
+          "term": "Small writer",
+          "text": "gpt-oss-20b, reasoning set to low"
+        },
+        {
+          "term": "Free tier",
+          "text": "Rate limits and token caps are normal"
+        },
+        {
+          "term": "One process",
+          "text": "asyncio and SQLite"
+        },
+        {
+          "term": "Fake data only",
+          "text": "Only schema and fake rows reach a model"
+        }
+      ],
+      "notes": "With full reasoning, gpt-oss-20b failed Groq's JSON mode three times out of three; with low effort it worked three out of three. On the free tier, rate limits, daily caps and parse errors happen, so they are retried or fail fast. Everything runs in one process."
+    },
+    {
+      "kind": "terms",
+      "appendix": true,
+      "section": "Trade-offs",
+      "title": "Choices I would defend",
+      "minutes": 0,
+      "sources": [
+        "README.md:137-141"
+      ],
+      "items": [
+        {
+          "term": "asyncio, not Celery",
+          "text": "Until jobs must survive restarts"
+        },
+        {
+          "term": "SQLite, not Postgres",
+          "text": "Until there are several workers"
+        },
+        {
+          "term": "Allowlist first",
+          "text": "The judge can't argue past it"
+        },
+        {
+          "term": "Writer never grades itself",
+          "text": "20b writes, 120b judges"
+        }
+      ],
+      "notes": "For 'why not Celery': the job is saved before the task starts and interrupted jobs are marked failed, which is enough for one process. With several workers, or a need to resume jobs, I'd switch, and move to Postgres at the same time."
+    },
+    {
+      "kind": "figures",
+      "appendix": true,
+      "section": "Testing",
+      "title": "189 offline tests, no network",
+      "minutes": 0,
+      "sources": [
+        "pytest --collect-only",
+        "README.md:111"
+      ],
+      "items": [
+        {
+          "value": "189",
+          "label": "tests, scripted model clients"
+        },
+        {
+          "value": "~4 s",
+          "label": "full suite"
+        },
+        {
+          "value": "2",
+          "label": "separate model evals"
+        }
+      ],
+      "notes": "The unit tests prove the control flow with scripted model clients: retries, caps, failure states, the trace surviving a failed job. They say nothing about model quality, which is why the judge benchmark and the live runs are separate evals."
+    }
+  ]
+}

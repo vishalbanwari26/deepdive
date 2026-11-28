@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>/deepdive: your repo as a 10-minute interview deep dive</title>
+<meta name="description" content="One command turns the repo you are in into a 10-minute project deep dive for a technical interview: graphic slides, real product shots, speaker notes and the hard questions, with every number sourced." />
+<meta property="og:title" content="/deepdive" />
+<meta property="og:description" content="Your repo, as a 10-minute interview deep dive. Every number sourced." />
+<meta property="og:image" content="https://vishalbanwari.tech/deepdive/assets/share.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --slate: #1d232b; --deep: #161b21; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a;
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--slate); }
+body { margin: 0; background: var(--slate); color: var(--ink); font: 400 19px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+.page { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+.rule { border: 0; border-top: 1px solid var(--faint); margin: 0; }
+
+/* Top line: name on the left, source on the right. */
+.top { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; color: var(--muted); font-size: 16px; }
+.top a { color: var(--muted); }
+
+/* Hero: the command is the headline. */
+.hero { padding: 72px 0 56px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: end; }
+.hero h1 { margin: 0; font-size: clamp(64px, 11vw, 148px); font-weight: 500; line-height: .9; letter-spacing: -0.03em; }
+.hero h1 .slash { color: var(--amber); font-weight: 300; }
+.hero p { margin: 0 0 6px; font-size: 26px; line-height: 1.35; max-width: 22em; }
+.hero p + p { margin-top: 18px; color: var(--muted); font-size: 19px; line-height: 1.55; }
+
+/* Install: two real commands, each copyable. */
+.install { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 0 72px; }
+.cmd { display: flex; align-items: center; gap: 16px; background: var(--deep); border: 1px solid var(--faint); border-radius: 6px; padding: 14px 14px 14px 20px; }
+.cmd code { flex: 1; min-width: 0; font: 500 17px/1.4 var(--mono); white-space: nowrap; overflow-x: auto; }
+.cmd code .p { color: var(--muted); user-select: none; }
+.cmd button { font: 500 15px var(--sans); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 7px 14px; cursor: pointer; min-width: 78px; }
+.cmd button:hover { border-color: var(--ink); }
+.cmd button.done { border-color: var(--amber); color: var(--amber); }
+.install .then { color: var(--muted); font-size: 16px; margin: 4px 0 0; }
+.install .then code { font: 500 15px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+
+/* The live example: a real deck, clickable. */
+.example { margin-bottom: 96px; }
+.example-head { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+.example-head h2 { margin: 0; font-size: 30px; font-weight: 500; }
+.tabs { display: flex; gap: 6px; }
+.tabs button { font: 500 16px var(--sans); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--line); }
+.frame { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--faint); border-radius: 8px; overflow: hidden; background: var(--slate); }
+.frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.example .note { margin: 14px 0 0; color: var(--muted); font-size: 16px; }
+.example .note kbd { font: 500 14px var(--mono); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 0 6px; }
+
+/* Sections share one two-column grid: a label column and a content column. */
+.section { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; padding: 56px 0; border-top: 1px solid var(--faint); }
+.section h2 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.3; }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows li { display: grid; grid-template-columns: 300px 1fr; gap: 32px; padding: 18px 0; border-bottom: 1px solid var(--faint); }
+.rows li:first-child { padding-top: 0; }
+.rows b { font-weight: 500; font-size: 21px; }
+.rows span { color: var(--muted); }
+.rows b.em { color: var(--amber); }
+
+/* How it works is a real sequence, so it is numbered, with a gate where checks happen. */
+.steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative; }
+.steps::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; border-top: 2px solid var(--line); }
+.steps li { position: relative; padding-right: 24px; }
+.steps .tick { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); margin: 5px 0 26px; position: relative; }
+.steps .tick.gate { width: 6px; height: 28px; border-radius: 0; background: var(--amber); margin: -3px 0 21px 3px; }
+.steps .n { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+.steps b { display: block; font-weight: 500; font-size: 21px; margin: 2px 0 6px; }
+.steps span { color: var(--muted); font-size: 17px; line-height: 1.45; display: block; }
+.steps code { font: 500 14px var(--mono); color: var(--ink); }
+
+.close { padding: 72px 0 96px; border-top: 1px solid var(--faint); display: flex; justify-content: space-between; align-items: end; gap: 32px; flex-wrap: wrap; }
+.close p { margin: 0; font-size: 26px; max-width: 24em; line-height: 1.35; }
+.close .links { color: var(--muted); font-size: 16px; display: flex; gap: 24px; }
+.close .links a { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .page { padding: 0 16px; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding: 40px 0 36px; }
+  .hero p { font-size: 22px; }
+  .section { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 40px 0; }
+  .rows li { grid-template-columns: 1fr; gap: 4px; }
+  .steps { grid-template-columns: 1fr 1fr; row-gap: 36px; }
+  .steps::before { display: none; }
+  .cmd code { font-size: 14px; }
+}
+@media (max-width: 520px) {
+  .steps { grid-template-columns: 1fr; }
+  .tabs button { padding: 6px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span>deepdive</span>
+    <a href="https://github.com/vishalbanwari26/deepdive">Source on GitHub</a>
+  </header>
+  <hr class="rule" />
+
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title"><span class="slash">/</span>deepdive</h1>
+    <div>
+      <p>Your repo, as a 10-minute project deep dive for a technical interview.</p>
+      <p>Run it in a project. It reads the code, the git history and the agent sessions that built it, captures the product running, and writes the slides, the speaker notes and the hard questions. Every number on a slide points to where it came from.</p>
+    </div>
+  </section>
+
+  <div class="install" aria-label="Install in Claude Code">
+    <div class="cmd"><code><span class="p">&gt; </span>/plugin marketplace add vishalbanwari26/deepdive</code><button type="button" data-copy="/plugin marketplace add vishalbanwari26/deepdive">Copy</button></div>
+    <div class="cmd"><code><span class="p">&gt; </span>/plugin install deepdive@deepdive</code><button type="button" data-copy="/plugin install deepdive@deepdive">Copy</button></div>
+    <p class="then">Then open a project and run <code>/deepdive</code>. Other agents: <code>npx skills add https://github.com/vishalbanwari26/deepdive --skill deepdive</code></p>
+  </div>
+
+  <section class="example" aria-labelledby="example-h">
+    <div class="example-head">
+      <h2 id="example-h">Two decks it made</h2>
+      <div class="tabs" role="tablist" aria-label="Example decks">
+        <button type="button" role="tab" aria-selected="true" data-deck="decks/auditfix.html" data-repo="auditfix">auditfix</button>
+        <button type="button" role="tab" aria-selected="false" data-deck="decks/pr-to-po.html" data-repo="pr-to-po">pr-to-po</button>
+      </div>
+    </div>
+    <div class="frame"><iframe id="deck" src="decks/auditfix.html" title="Example deep-dive deck" loading="lazy"></iframe></div>
+    <p class="note">Click the deck, then <kbd>→</kbd> to move and <kbd>N</kbd> for the speaker notes. Made from <a id="repo-link" href="https://github.com/vishalbanwari26/auditfix">vishalbanwari26/auditfix</a>, with no edits to the slides.</p>
+  </section>
+
+  <section class="section" aria-labelledby="get-h">
+    <h2 id="get-h">What you get</h2>
+    <ul class="rows">
+      <li><b>Eight slides, ten minutes</b><span>Impact, problem, architecture, the product working, the hard part, decisions, results, limits. Plus an appendix for the follow-ups.</span></li>
+      <li><b>The product, not a mock</b><span>Terminal output captured from a real run, or screenshots of the real interface at 2x.</span></li>
+      <li><b class="em">Every number sourced</b><span>A slide with no source is refused. Conflicts it finds, like a README that disagrees with the test run, are reported to you.</span></li>
+      <li><b>The hard questions</b><span>A Q&amp;A sheet of what the panel is likely to ask, the hard ones included, each with an honest answer and its source.</span></li>
+    </ul>
+  </section>
+
+  <section class="section" aria-labelledby="how-h">
+    <h2 id="how-h">How it works</h2>
+    <ol class="steps">
+      <li><span class="tick"></span><span class="n">1</span><b>Collect</b><span>Modules, imports, tests, commits, README numbers, and decisions from the agent sessions that edited the repo.</span></li>
+      <li><span class="tick"></span><span class="n">2</span><b>Capture</b><span>Runs the product and saves exactly what it printed, or shoots the web UI with headless Chrome.</span></li>
+      <li><span class="tick"></span><span class="n">3</span><b>Write</b><span>One graphic per slide. Titles of ten words or fewer. The story goes in the speaker notes.</span></li>
+      <li><span class="tick gate"></span><span class="n">4</span><b>Check</b><span>The renderer refuses unsourced slides, long titles and decks over the slot. Output is one HTML file.</span></li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="private-h">
+    <h2 id="private-h">What stays on your machine</h2>
+    <ul class="rows">
+      <li><b>Everything</b><span>The scripts read your repo and local session logs and write files next to them. Nothing is uploaded.</span></li>
+      <li><b>Session text</b><span>Only the stretches where the agent worked in this repo are read, so other projects in the same session stay out of the deck.</span></li>
+    </ul>
+  </section>
+
+  <footer class="close">
+    <p>Built for the interview round where you present a past project and the panel drills in.</p>
+    <div class="links"><a href="https://github.com/vishalbanwari26/deepdive">GitHub</a><a href="https://github.com/vishalbanwari26/deepdive/blob/main/LICENSE">MIT licence</a></div>
+  </footer>
+</div>
+
+<script>
+// Copy buttons: copy the command and say so, then reset.
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(button.dataset.copy); button.textContent = "Copied"; button.classList.add("done"); }
+    catch { button.textContent = "Select it"; }
+    setTimeout(() => { button.textContent = "Copy"; button.classList.remove("done"); }, 1600);
+  });
+}
+
+// Deck tabs: swap the example deck and the repo link under it.
+const frame = document.getElementById("deck"), repoLink = document.getElementById("repo-link");
+for (const tab of document.querySelectorAll("[data-deck]")) {
+  tab.addEventListener("click", () => {
+    for (const other of document.querySelectorAll("[data-deck]")) other.setAttribute("aria-selected", String(other === tab));
+    frame.src = tab.dataset.deck;
+    repoLink.href = `https://github.com/vishalbanwari26/${tab.dataset.repo}`;
+    repoLink.textContent = `vishalbanwari26/${tab.dataset.repo}`;
+  });
+}
+</script>
+</body>
+</html>

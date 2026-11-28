@@ -1,0 +1,7 @@
+{
+  "command": ".venv/bin/python -m examples.sandbox_demo",
+  "output": "PASS    add a foreign key (clean data)\nREFUSED add a foreign key (one orphan row)\n        foreign key violations: 1 row(s), e.g. access_log rowid 4 references a missing row in users\nREFUSED drop and recreate users (loses rows)\n        rows lost in users: 3 -> 0\nREFUSED ATTACH a second database\n        SQL error: not authorized\nREFUSED runaway query\n        timed out\n\nThe real database file was never written to.",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:19:51+00:00",
+  "repo": "auditfix"
+}

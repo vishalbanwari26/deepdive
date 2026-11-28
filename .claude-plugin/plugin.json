@@ -1,0 +1,20 @@
+{
+  "name": "deepdive",
+  "version": "0.1.0",
+  "description": "Turn the repo you are in into a 10-minute project deep dive for a technical interview: graphic slides, real product shots, speaker notes and the hard questions, with every number sourced.",
+  "author": {
+    "name": "Vishal Banwari"
+  },
+  "homepage": "https://vishalbanwari.tech/deepdive/",
+  "repository": "https://github.com/vishalbanwari26/deepdive",
+  "license": "MIT",
+  "keywords": [
+    "interview",
+    "presentation",
+    "slides",
+    "deep-dive",
+    "portfolio",
+    "skill"
+  ],
+  "icon": ".claude-plugin/icon.png"
+}

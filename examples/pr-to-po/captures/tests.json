@@ -1,0 +1,7 @@
+{
+  "command": "python3 -m unittest discover -s tests -t . 2>&1 | tail -3",
+  "output": "Ran 10 tests in 0.003s\n\nOK",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:28:20+00:00",
+  "repo": "pr-to-po"
+}

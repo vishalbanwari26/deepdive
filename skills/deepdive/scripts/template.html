@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --slate: #1d232b; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a;
+  --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --narrow: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--slate); color: var(--ink); font-family: var(--sans); }
+#viewport { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+
+/* 1600 x 900 stage, a 160px margin column on the left, content to the right of it. */
+.slide { position: absolute; width: 1600px; height: 900px; display: none; background: var(--slate);
+  grid-template-columns: 208px 1fr; grid-template-rows: auto 1fr auto; padding: 72px 96px 56px 0; transform-origin: center; }
+.slide.active { display: grid; }
+.margin { grid-row: 1 / 4; padding-left: 64px; padding-right: 24px; padding-top: 8px; color: var(--muted); font-size: 17px; line-height: 1.3; }
+.margin .num { display: block; color: var(--ink); font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.margin .section { display: block; }
+h1 { grid-column: 2; margin: 0; max-width: 1080px; font-size: 44px; line-height: 1.16; font-weight: 500; letter-spacing: -0.005em; }
+.canvas { grid-column: 2; min-height: 0; padding-top: 52px; }
+.canvas svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.source { grid-column: 2; color: var(--muted); font-size: 15px; padding-top: 20px; border-top: 1px solid var(--faint); }
+
+svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
+
+/* Product shots: real captured output in a terminal panel, or an embedded image. */
+.shot { border: 1px solid var(--faint); border-radius: 6px; background: #161b21; overflow: hidden; }
+.shot .cmd { padding: 14px 24px; border-bottom: 1px solid var(--faint); color: var(--muted); font: 18px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shot pre { margin: 0; padding: 22px 24px 26px; font: var(--term-size, 22px)/1.55 var(--mono); color: #c3cad3; white-space: pre; overflow: hidden; }
+.shot pre .hl { color: var(--amber); font-weight: 600; }
+.shot pre .dim { color: var(--muted); }
+.shot img { display: block; width: 100%; height: auto; }
+.shot.img { background: none; max-height: 560px; display: flex; justify-content: center; }
+.shot.img img { width: auto; max-width: 100%; max-height: var(--img-h, 560px); object-fit: contain; }
+.canvas.split { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: start; }
+.canvas .full { height: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
+
+/* Cover */
+.slide.cover h1 { display: none; }
+.slide.cover .canvas { grid-row: 1 / 3; padding-top: 40px; }
+.cover-name { font-size: 132px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; margin: 0 0 28px; }
+.cover-line { font-size: 32px; line-height: 1.3; color: var(--ink); margin: 0; max-width: 15em; }
+.cover-figs { display: flex; gap: 56px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--faint); }
+.cover-figs .v { display: block; font-size: 56px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.cover-figs .v.em { color: var(--amber); }
+.cover-figs .l { display: block; color: var(--muted); font-size: 19px; margin-top: 6px; max-width: 13em; line-height: 1.3; }
+
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 36vh; overflow: auto; padding: 18px 28px 22px;
+  background: #151a20; border-top: 1px solid var(--faint); font-size: 18px; line-height: 1.55; display: none; }
+#notes.open { display: block; }
+#notes p { margin: 0; max-width: 76ch; }
+#notes .meta { color: var(--muted); font-size: 15px; margin-bottom: 6px; }
+#hud { position: fixed; top: 12px; right: 16px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) { #hud { display: none; } }
+
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  #viewport { position: static; display: block; }
+  .slide { display: grid !important; position: relative; transform: none !important; break-after: page; }
+  #notes, #hud { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+<div id="notes"></div>
+<div id="hud"></div>
+<script>
+const DECK = __DECK__;
+const K = { ink: "#e9edf2", line: "#56606d", faint: "#343c47", muted: "#8a94a1", amber: "#f2a33a", slate: "#1d232b" };
+const W = 1296; // drawing width: 1600 minus the 208px margin column and 96px right padding
+
+/* ---------- SVG primitives ---------- */
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const svg = (h, body) => `<svg viewBox="0 0 ${W} ${h}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+
+/** One line of text. o: size, weight, fill, anchor, face ("narrow" default, or "sans"). */
+function t(x, y, s, o = {}) {
+  const face = o.face === "sans" ? `font-family="Barlow, Helvetica Neue, Arial, sans-serif"` : "";
+  return `<text x="${x}" y="${y}" ${face} font-size="${o.size || 22}" font-weight="${o.weight || 400}"
+    fill="${o.fill || K.ink}" text-anchor="${o.anchor || "start"}">${esc(s)}</text>`;
+}
+
+/** Break text into lines of at most `max` characters. */
+function wrap(s, max) {
+  const out = []; let line = "";
+  for (const word of String(s).split(/\s+/)) {
+    if (line && (line + " " + word).length > max) { out.push(line); line = word; }
+    else line = line ? `${line} ${word}` : word;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/** Wrapped text block; returns the SVG and the height it used. */
+function block(x, y, s, max, o = {}) {
+  const lh = o.lh || Math.round((o.size || 22) * 1.32);
+  const rows = wrap(s, max);
+  return { svg: rows.map((r, i) => t(x, y + i * lh, r, o)).join(""), h: rows.length * lh };
+}
+
+const line = (x1, y1, x2, y2, o = {}) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${o.stroke || K.line}"
+  stroke-width="${o.w || 1.5}" ${o.dash ? `stroke-dasharray="${o.dash}"` : ""} />`;
+const rect = (x, y, w, h, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r ?? 3}"
+  fill="${o.fill || "none"}" stroke="${o.stroke || K.line}" stroke-width="${o.w || 1.5}" />`;
+const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" />`;
+
+/** A gate: a short amber bar across a line, the one recurring mark in the deck. */
+const gate = (x, y, h = 26) => `<rect x="${x - 3}" y="${y - h / 2}" width="6" height="${h}" fill="${K.amber}" />`;
+
+const defs = `<defs>
+  <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,1 L9,5 L0,9" fill="none" stroke="${K.muted}" stroke-width="1.6" /></marker>
+  <marker id="tipA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,1 L9,5 L0,9" fill="none" stroke="${K.amber}" stroke-width="1.8" /></marker></defs>`;
+
+/* ---------- slide kinds ---------- */
+
+/**
+ * Impact figures. The first figure is the lead: large, with its label beside it.
+ * The rest sit below in a row, each under a hairline.
+ */
+function figures(s) {
+  const [lead, ...rest] = s.items;
+  // The lead figure takes the left half; the others stack on the right, each under a hairline.
+  let out = t(-6, 168, lead.value, { size: 200, weight: 300, face: "sans", fill: lead.em ? K.amber : K.ink });
+  out += block(0, 236, lead.label, 34, { size: 30, face: "sans" }).svg;
+  const x = W * 0.56, rowH = 190;
+  rest.forEach((it, i) => {
+    const y = i * rowH;
+    out += line(x, y + 8, W, y + 8, { stroke: K.faint });
+    out += t(x, y + 96, it.value, { size: 76, weight: 300, face: "sans", fill: it.em ? K.amber : K.ink });
+    out += block(x, y + 140, it.label, 44, { size: 23, fill: K.muted, face: "sans" }).svg;
+  });
+  return svg(Math.max(330, rest.length * rowH), out);
+}
+
+/**
+ * Two process lines. A step is a tick on the line with its label below.
+ * A step marked `gate` gets the amber bar; a step marked `end` closes the line.
+ */
+function pipelines(s) {
+  const rowH = 250, labelW = 230, x0 = labelW, x1 = W - 20;
+  let out = defs;
+  s.lanes.forEach((lane, li) => {
+    const y = 40 + li * rowH, n = lane.steps.length, step = (x1 - x0) / n;
+    out += t(0, y + 10, lane.label, { size: 32, weight: 600, face: "sans", fill: lane.muted ? K.muted : K.ink });
+    out += line(x0, y, x1, y, { stroke: lane.muted ? K.faint : K.line, dash: lane.muted ? "6 7" : "", w: 2 });
+    lane.steps.forEach((st, i) => {
+      const x = x0 + i * step + 8;
+      out += st.gate ? gate(x, y, 34) : dot(x, y, 7, lane.muted ? K.line : K.ink);
+      out += block(x, y + 58, st.text, Math.floor(step / 15), { size: 30, face: "sans", fill: lane.muted ? K.muted : K.ink }).svg;
+    });
+  });
+  return svg(460, out);
+}
+
+/** A two-column list: a term on the left, one sentence on the right, hairlines between. */
+function terms(s) {
+  const termW = 380, rowH = s.items.length > 5 ? 90 : 112;
+  let out = "";
+  s.items.forEach((it, i) => {
+    const y = i * rowH;
+    out += line(0, y, W, y, { stroke: K.faint, w: 1 });
+    out += t(0, y + rowH / 2 + 11, it.term, { size: 32, weight: 500, face: "sans", fill: it.em ? K.amber : K.ink });
+    if (it.text) out += block(termW + 120, y + rowH / 2 + 10, it.text, 60, { size: 28, fill: K.muted, face: "sans" }).svg;
+  });
+  out += line(0, s.items.length * rowH, W, s.items.length * rowH, { stroke: K.faint, w: 1 });
+  return svg(s.items.length * rowH + 4, out);
+}
+
+/**
+ * A schematic. Nodes sit in columns (and optional rows); connectors are orthogonal.
+ * Gate nodes get an amber outline. Edges: [from, to, label]; a back edge (to an earlier
+ * row in the same column) is drawn dashed in amber on the right-hand side.
+ */
+function schematic(s) {
+  const H = 560, cols = Math.max(...s.nodes.map((n) => n.col)) + 1, colW = W / cols;
+  const bw = Math.min(236, colW - 44), bh = s.nodes.some((n) => n.sub) ? 78 : 58;
+  // Enough grid rows for the fullest column and for the highest explicit row index.
+  const rows = Math.max(...Array.from({ length: cols }, (_, c) => s.nodes.filter((n) => n.col === c).length),
+    ...s.nodes.map((n) => (n.row ?? 0) + 1));
+  const pos = {};
+  for (let c = 0; c < cols; c++) {
+    const inCol = s.nodes.filter((n) => n.col === c), even = H / inCol.length, grid = H / rows;
+    inCol.forEach((n, i) => {
+      const y = n.row != null ? grid * n.row + (grid - bh) / 2 : even * i + (even - bh) / 2;
+      pos[n.id] = { x: c * colW, y };
+    });
+  }
+  let edges = "", labels = "";
+  for (const [a, b, label] of s.edges) {
+    const p = pos[a], q = pos[b]; if (!p || !q) continue;
+    const sameCol = p.x === q.x, back = sameCol && q.y < p.y;
+    let d, lx, ly, anchor = "start", stroke = K.muted, marker = "tip", dash = "";
+    if (back) {
+      const x = p.x + bw, r = x + 40;
+      d = `M${x},${p.y + bh * 0.3} H${r} V${q.y + bh * 0.7} H${x + 6}`;
+      lx = r + 10; ly = (p.y + q.y + bh) / 2 + 6; stroke = K.amber; marker = "tipA"; dash = "5 6";
+    } else if (sameCol) {
+      d = `M${p.x + 28},${p.y + bh} V${q.y - 5}`;
+      lx = p.x + 40; ly = (p.y + bh + q.y) / 2 + 7;
+    } else {
+      const x1 = p.x + bw, y1 = p.y + bh / 2, x2 = q.x - 5, y2 = q.y + bh / 2, mx = Math.round((x1 + x2 + 5) / 2);
+      d = y1 === y2 ? `M${x1},${y1} H${x2}` : `M${x1},${y1} H${mx} V${y2} H${x2}`;
+      lx = mx + 10; ly = (y1 + y2) / 2 + 6;
+    }
+    edges += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.6" ${dash ? `stroke-dasharray="${dash}"` : ""}
+      marker-end="url(#${marker})" />`;
+    if (label) labels += t(lx, ly, label, { size: 18, fill: back ? K.amber : K.muted, anchor });
+  }
+  const nodes = s.nodes.map((n) => {
+    const p = pos[n.id];
+    return rect(p.x, p.y, bw, bh, { stroke: n.gate ? K.amber : K.line, fill: K.slate, w: n.gate ? 2 : 1.5 })
+      + t(p.x + 18, p.y + (n.sub ? 34 : 37), n.label, { size: 24, weight: 600 })
+      + (n.sub ? t(p.x + 18, p.y + 60, n.sub, { size: 18, fill: K.muted }) : "");
+  }).join("");
+  return svg(H, defs + edges + nodes + labels);
+}
+
+/**
+ * One real run as a track. Each stage is a station; a station that was `caught`
+ * stops at an amber gate with the reason, and the track resumes at the next attempt.
+ */
+function trace(s) {
+  const n = s.steps.length, step = W / n, y = 70;
+  let out = "";
+  s.steps.forEach((st, i) => {
+    const x = i * step;
+    const next = i < n - 1 ? x + step : null;
+    if (next) out += line(x + 10, y, next - (st.caught ? 28 : 6), y, { stroke: K.line, w: 2 });
+    out += st.caught ? gate(x + 6, y, 34) : dot(x + 6, y, 7, st.final ? K.ink : K.ink);
+    if (st.final) out += `<circle cx="${x + 6}" cy="${y}" r="13" fill="none" stroke="${K.ink}" stroke-width="1.5" />`;
+    out += t(x, y - 34, st.stage, { size: 20, fill: K.muted });
+    out += t(x, y + 58, st.caught ? st.by : st.result, { size: 24, weight: 600, fill: st.caught ? K.amber : K.ink });
+    if (st.text) out += block(x, y + 92, st.text, Math.floor(step / 11.2), { size: 21, fill: K.muted }).svg;
+  });
+  if (s.caption) out += block(0, 360, s.caption, 110, { size: 22, fill: K.ink, face: "sans" }).svg;
+  return svg(s.compact ? 150 : 400, out);
+}
+
+/** Dated events on a real time axis: a tick per day, text hanging from each event. */
+function chronology(s) {
+  const days = [...new Set(s.events.map((e) => e.date))];
+  const n = s.events.length, colW = W / n, y = 60;
+  let out = line(0, y, W, y, { stroke: K.line, w: 1.5 });
+  let lastDate = null;
+  s.events.forEach((ev, i) => {
+    const x = i * colW;
+    out += ev.em ? gate(x + 3, y, 34) : line(x, y - 14, x, y + 14, { stroke: K.ink, w: 2 });
+    if (ev.date !== lastDate) out += t(x, y - 30, ev.date, { size: 24, fill: K.muted });
+    lastDate = ev.date;
+    const title = block(x, y + 76, ev.title, Math.floor(colW / 17), { size: 34, weight: 500, face: "sans", fill: ev.em ? K.amber : K.ink, lh: 42 });
+    out += title.svg;
+    if (ev.text) out += block(x, y + 62 + title.h, ev.text, Math.floor(colW / 11), { size: 21, fill: K.muted }).svg;
+  });
+  void days;
+  return svg(420, out);
+}
+
+/** Estimates with 95% intervals on a 0-100 axis. One dot per row, a line for the interval. */
+function estimates(s) {
+  const labelW = 380, x0 = labelW, plotW = W - labelW - 130, rowH = 110, top = 30;
+  const H = top + s.rows.length * rowH + 50, X = (v) => x0 + (v / 100) * plotW;
+  let out = "";
+  for (const v of [0, 25, 50, 75, 100]) {
+    out += line(X(v), top - 10, X(v), H - 44, { stroke: K.faint, w: 1 });
+    out += t(X(v), H - 14, `${v}%`, { size: 18, fill: K.muted, anchor: "middle" });
+  }
+  s.rows.forEach((r, i) => {
+    const y = top + i * rowH + rowH / 2, c = r.em ? K.amber : K.ink;
+    out += t(0, y + (r.sub ? 0 : 10), r.label, { size: 30, weight: 500, face: "sans", fill: r.em ? K.amber : K.ink });
+    if (r.sub) out += t(0, y + 30, r.sub, { size: 21, fill: K.muted });
+    if (r.lo != null) out += line(X(r.lo), y, X(r.hi), y, { stroke: c, w: 2.5 })
+      + line(X(r.lo), y - 9, X(r.lo), y + 9, { stroke: c, w: 2 }) + line(X(r.hi), y - 9, X(r.hi), y + 9, { stroke: c, w: 2 });
+    out += dot(X(r.value), y, 8, c);
+    out += t(W, y + 11, `${r.value}%`, { size: 34, weight: 500, anchor: "end", fill: c, face: "sans" });
+  });
+  return svg(H, out);
+}
+
+/**
+ * Captured output in a terminal panel. Lines matching `highlight` get the matched
+ * text in amber; lines matching `dim` are muted. Text is shown verbatim; lines longer
+ * than `cols` are cut at the panel edge, never rewritten.
+ */
+function shot(s) {
+  if (s.src) return `<div class="shot img" style="--img-h:${s.steps ? 380 : 560}px"><img src="${s.src}" alt="${esc(s.alt || "")}" /></div>`;
+  const hl = s.highlight ? new RegExp(s.highlight) : null, dim = s.dim ? new RegExp(s.dim) : null;
+  const rows = (s.output || "").split("\n").slice(0, s.maxLines || 18).map((raw) => {
+    const row = s.cols && raw.length > s.cols ? raw.slice(0, s.cols - 1) + "…" : raw;
+    if (dim && dim.test(row)) return `<span class="dim">${esc(row)}</span>`;
+    if (hl) { const m = row.match(hl); if (m) return esc(row.slice(0, m.index)) + `<span class="hl">${esc(m[0])}</span>` + esc(row.slice(m.index + m[0].length)); }
+    return esc(row);
+  });
+  const cmd = s.hideCommand ? "" : `<div class="cmd">$ ${esc(s.command)}</div>`;
+  return `<div class="shot" style="--term-size:${s.size || 22}px">${cmd}<pre>${rows.join("\n")}</pre></div>`;
+}
+
+/** A terminal panel, optionally with a compact stage track under it. */
+function terminal(s) {
+  const track = s.steps ? `<div style="height:190px;margin-top:56px">${trace({ steps: s.steps, compact: true })}</div>` : "";
+  return `<div class="full">${shot(s)}${track}</div>`;
+}
+
+/** Cover: the project name and one line on the left, a product shot on the right. */
+function cover(s) {
+  const figs = (s.figures || []).map((f) => `<div><span class="v${f.em ? " em" : ""}">${esc(f.value)}</span><span class="l">${esc(f.label)}</span></div>`).join("");
+  return `<div><p class="cover-name">${esc(s.name)}</p><p class="cover-line">${esc(s.line)}</p>
+    ${figs ? `<div class="cover-figs">${figs}</div>` : ""}</div><div>${shot(s.shot || {})}</div>`;
+}
+
+const KINDS = { figures, pipelines, terms, schematic, trace, chronology, estimates, terminal, screenshot: terminal, cover };
+const SPLIT = new Set(["cover"]);
+
+/* ---------- deck shell ---------- */
+const viewport = document.getElementById("viewport");
+const mainCount = DECK.slides.filter((s) => !s.appendix).length;
+const slides = DECK.slides.map((s, i) => {
+  const el = document.createElement("section");
+  el.className = "slide" + (s.kind === "cover" ? " cover" : "");
+  const num = s.appendix ? `A${i + 1 - mainCount}` : String(i + 1);
+  const draw = KINDS[s.kind];
+  el.innerHTML = `<div class="margin"><span class="num">${num}</span><span class="section">${esc(s.section || "")}</span></div>
+    <h1>${esc(s.title)}</h1>
+    <div class="canvas${SPLIT.has(s.kind) ? " split" : ""}">${draw ? draw(s) : `<p>Unknown slide kind: ${esc(s.kind)}</p>`}</div>
+    <div class="source">${s.sources?.length ? "Source: " + esc(s.sources.join(", ")) : ""}</div>`;
+  viewport.append(el);
+  return el;
+});
+
+let current = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+const started = Date.now();
+const notes = document.getElementById("notes"), hud = document.getElementById("hud");
+
+function fit() {
+  const k = Math.min(innerWidth / 1600, innerHeight / 900);
+  slides.forEach((el) => { el.style.transform = `scale(${k})`; });
+}
+
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((el, j) => el.classList.toggle("active", j === current));
+  const s = DECK.slides[current];
+  const meta = s.appendix ? "Appendix, for questions" : `${s.minutes} min`;
+  notes.innerHTML = `<p class="meta">${esc(meta)}</p><p>${esc(s.notes || "")}</p>`;
+  history.replaceState(null, "", "#" + (current + 1));
+}
+
+function tick() {
+  const secs = Math.floor((Date.now() - started) / 1000);
+  hud.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}   N for notes`;
+}
+
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) show(current + 1);
+  if (["ArrowLeft", "PageUp"].includes(e.key)) show(current - 1);
+  if (e.key === "n" || e.key === "N") notes.classList.toggle("open");
+});
+addEventListener("click", (e) => { if (!notes.contains(e.target)) show(current + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+addEventListener("resize", fit);
+fit(); show(current); tick(); setInterval(tick, 1000);
+if (new URLSearchParams(location.search).has("still")) hud.style.display = "none"; // clean frames for images
+// Load every weight up front so slides that are not yet visible render in the right face.
+if (document.fonts) for (const f of ["300 20px Barlow", "400 20px Barlow", "500 20px Barlow", "600 20px Barlow",
+  "400 20px 'Barlow Semi Condensed'", "600 20px 'Barlow Semi Condensed'"]) document.fonts.load(f).catch(() => {});
+</script>
+</body>
+</html>

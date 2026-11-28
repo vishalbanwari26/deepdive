@@ -1,0 +1,7 @@
+{
+  "command": "jq -r '.run_2_job.migration.sql' examples/live_runs.json",
+  "output": "BEGIN TRANSACTION;\n-- Recreate access_log with foreign key constraint, preserving existing data and nullability\nCREATE TABLE access_log_new (\n  user_id INTEGER,\n  action TEXT,\n  ip TEXT,\n  at TEXT,\n  FOREIGN KEY(user_id) REFERENCES users(id)\n);\nINSERT INTO access_log_new (user_id, action, ip, at)\nSELECT user_id, action, ip, at FROM access_log;\nDROP TABLE access_log;\nALTER TABLE access_log_new RENAME TO access_log;\n-- Add retention_date column to backups table\nALTER TABLE backups ADD COLUMN retention_date TEXT;\nCOMMIT;",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:19:51+00:00",
+  "repo": "auditfix"
+}

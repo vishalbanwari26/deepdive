@@ -1,0 +1,4 @@
+.DS_Store
+__pycache__/
+# Facts include sentences from local agent sessions: never commit them.
+facts.json

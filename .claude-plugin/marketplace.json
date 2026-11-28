@@ -1,0 +1,14 @@
+{
+  "name": "deepdive",
+  "description": "Turn the repo you are in into a 10-minute interview deep dive.",
+  "owner": {
+    "name": "Vishal Banwari"
+  },
+  "plugins": [
+    {
+      "name": "deepdive",
+      "source": "./",
+      "description": "Turn the repo you are in into a 10-minute project deep dive for a technical interview."
+    }
+  ]
+}

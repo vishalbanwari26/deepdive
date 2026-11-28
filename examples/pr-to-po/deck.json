@@ -1,0 +1,356 @@
+{
+  "title": "pr-to-po, a project deep dive",
+  "slides": [
+    {
+      "kind": "cover",
+      "section": "pr-to-po",
+      "name": "pr-to-po",
+      "line": "A model reads purchase requests. Code decides which ones become orders.",
+      "minutes": 1,
+      "sources": [
+        "README.md:22-23",
+        "review page, PR-103"
+      ],
+      "figures": [
+        {
+          "value": "0",
+          "label": "wrong orders created without a person"
+        },
+        {
+          "value": "8 of 12",
+          "label": "wrong if the model's reading went straight to the ERP",
+          "em": true
+        }
+      ],
+      "shot": {
+        "image": "img/review-top.png",
+        "alt": "Review page for request PR-103, with each check and its evidence"
+      },
+      "notes": "pr-to-po turns free-text purchase requests into purchase orders, and only lets an order through on its own when every check passes. On the right is the review page for one request: 250 metres of cable, which the catalogue sells in 100 metre drums. The model reads the fields; code checks every one. Of twelve requests, three became orders on their own and none were wrong. Sent straight to the ERP, the same model output would have made eight wrong orders."
+    },
+    {
+      "kind": "pipelines",
+      "section": "The problem",
+      "title": "Reading a request is easy. Ordering correctly is not.",
+      "minutes": 1,
+      "sources": [
+        "README.md:3-8",
+        "README.md:46-55"
+      ],
+      "lanes": [
+        {
+          "label": "Usual",
+          "muted": true,
+          "steps": [
+            {
+              "text": "Model reads request"
+            },
+            {
+              "text": "Order sent to ERP"
+            },
+            {
+              "text": "Wrong order found later"
+            }
+          ]
+        },
+        {
+          "label": "pr-to-po",
+          "steps": [
+            {
+              "text": "Model reads fields"
+            },
+            {
+              "text": "Each field in the text",
+              "gate": true
+            },
+            {
+              "text": "Catalogue and unit",
+              "gate": true
+            },
+            {
+              "text": "Five business checks",
+              "gate": true
+            },
+            {
+              "text": "Order or a person"
+            }
+          ]
+        }
+      ],
+      "notes": "A model is good at reading a messy request. It is not the right thing to decide whether money gets spent. So the model only reads. Code keeps a field only if the request text contains it, matches the item to the contract catalogue, converts the unit, and runs five checks: supplier, currency, price against contract, duplicates and the approval limit. A request that passes everything becomes an order. Anything else goes to the right person with the evidence."
+    },
+    {
+      "kind": "schematic",
+      "section": "Architecture",
+      "title": "The model reads, code decides",
+      "minutes": 2,
+      "sources": [
+        "core/build.py",
+        "core/checks.py",
+        "imports between core modules"
+      ],
+      "nodes": [
+        {
+          "id": "req",
+          "label": "Requests",
+          "sub": "free text, EN and DE",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "extract",
+          "label": "Extract",
+          "sub": "gpt-oss-120b, temp 0",
+          "col": 1,
+          "row": 0
+        },
+        {
+          "id": "verify",
+          "label": "Verify",
+          "sub": "field in the text?",
+          "col": 1,
+          "row": 2,
+          "gate": true
+        },
+        {
+          "id": "match",
+          "label": "Match",
+          "sub": "catalogue, unit",
+          "col": 2,
+          "row": 0,
+          "gate": true
+        },
+        {
+          "id": "checks",
+          "label": "Checks",
+          "sub": "price, supplier, limit",
+          "col": 2,
+          "row": 2,
+          "gate": true
+        },
+        {
+          "id": "route",
+          "label": "Route",
+          "sub": "one of six",
+          "col": 3,
+          "row": 1
+        },
+        {
+          "id": "erp",
+          "label": "ERP client",
+          "sub": "reference first",
+          "col": 4,
+          "row": 0,
+          "gate": true
+        },
+        {
+          "id": "person",
+          "label": "A person",
+          "sub": "with the evidence",
+          "col": 4,
+          "row": 2
+        }
+      ],
+      "edges": [
+        [
+          "req",
+          "extract"
+        ],
+        [
+          "extract",
+          "verify"
+        ],
+        [
+          "verify",
+          "match"
+        ],
+        [
+          "match",
+          "checks"
+        ],
+        [
+          "checks",
+          "route"
+        ],
+        [
+          "route",
+          "erp",
+          "auto PO"
+        ],
+        [
+          "route",
+          "person"
+        ]
+      ],
+      "notes": "A request goes to the model once, at temperature zero, and the answer is cached. Verify drops any field the request text doesn't contain; when the model invented 'pcs' for three laptops, that field was dropped and the catalogue's unit used. Match finds the catalogue item by word overlap, and a near tie is not a match. Checks run five rules. The router picks one of six routes. Only the auto PO route reaches the ERP, through a client that looks up the order reference before any retry."
+    },
+    {
+      "kind": "screenshot",
+      "section": "Without checks",
+      "title": "Without the checks: eight wrong orders",
+      "minutes": 1.5,
+      "sources": [
+        "README.md:23",
+        "README.md:31-42",
+        "review page, blind section"
+      ],
+      "image": "img/blind.png",
+      "alt": "List of the orders a blind pipeline would have placed and why each is wrong",
+      "notes": "This is what the same model output does with no checks. Twenty bags of the wrong fitting, because two catalogue items fit equally. A repeat of an order placed four days earlier. A price 4.8% over contract. A pack of 25 discs ordered a hundred times from an unapproved shop. Laptops over the approval limit. Bearings in dollars. None of these are model failures in the usual sense; the reading is fine. They are business rules the model was never going to know."
+    },
+    {
+      "kind": "screenshot",
+      "section": "The hard part",
+      "title": "250 m of cable is not 250 drums",
+      "minutes": 1.5,
+      "sources": [
+        "review page, PR-103",
+        "core/checks.py: convert",
+        "README.md:53"
+      ],
+      "image": "img/hero.png",
+      "alt": "Request PR-103: 250 m of rubber cable, with the unit check flagged",
+      "steps": [
+        {
+          "stage": "Model reads",
+          "result": "250 m"
+        },
+        {
+          "stage": "Catalogue",
+          "result": "Sold in 100 m drums"
+        },
+        {
+          "stage": "Convert",
+          "caught": true,
+          "by": "2.5 drums, not whole"
+        },
+        {
+          "stage": "Route",
+          "result": "Buyer review",
+          "final": true
+        }
+      ],
+      "notes": "The hardest cases are the ones where nothing looks wrong. Someone asks for 250 metres of cable. The model reads that correctly. A blind pipeline orders 250 of the catalogue unit, which is a drum, for 37,000 euros. The converter sees that 250 metres is two and a half drums, so it won't round silently. It routes to a buyer, who decides between two and three drums. The same converter lets 200 pieces become two boxes of 100 without asking, because that conversion is exact."
+    },
+    {
+      "kind": "screenshot",
+      "section": "Writing to the ERP",
+      "title": "A timeout must not order twice",
+      "minutes": 1,
+      "sources": [
+        "README.md:24-25",
+        "README.md:59-62",
+        "core/erp.py"
+      ],
+      "image": "img/retries.png",
+      "alt": "532 duplicate orders with plain retries, 0 when the reference is looked up first",
+      "notes": "The last failure is in the plumbing, not the model. A test ERP saves the order and then times out, which real ERPs do. A plain retry sends it again: 532 duplicates in 1,500 sends. The safe client gives every order line a reference built from the request, like PR-101-1, and asks the ERP for it before retrying. Zero duplicates, and zero missing orders."
+    },
+    {
+      "kind": "terms",
+      "section": "Decisions",
+      "title": "Four rules that shaped the design",
+      "minutes": 1,
+      "sources": [
+        "README.md:49-62",
+        "core/extract.py: verify",
+        "core/checks.py: match"
+      ],
+      "items": [
+        {
+          "term": "The model never decides",
+          "text": "It reads; code routes",
+          "em": true
+        },
+        {
+          "term": "Fields must be in the text",
+          "text": "Anything else is dropped"
+        },
+        {
+          "term": "A near tie is not a match",
+          "text": "Ask, don't guess"
+        },
+        {
+          "term": "Reference before retry",
+          "text": "Idempotent by design"
+        }
+      ],
+      "notes": "Each of these is a place where I chose to send work to a person rather than guess. The model can't create an order. A field the request doesn't contain is dropped, not trusted. When two catalogue items score almost the same, it asks the requester which one, with their last order as a hint. And every write to the ERP is safe to retry."
+    },
+    {
+      "kind": "terms",
+      "section": "Limits",
+      "title": "How far to trust 12 of 12",
+      "minutes": 1,
+      "sources": [
+        "README.md:27-31",
+        "core/checks.py: match",
+        "core/erp.py"
+      ],
+      "items": [
+        {
+          "term": "Built together",
+          "text": "Same author for rules and cases",
+          "em": true
+        },
+        {
+          "term": "Twelve requests",
+          "text": "A design test, not a rate"
+        },
+        {
+          "term": "Word-overlap matching",
+          "text": "Synonyms will slip"
+        },
+        {
+          "term": "A stand-in ERP",
+          "text": "Real ones fail differently"
+        }
+      ],
+      "notes": "I wrote the twelve requests and the rules together, so twelve out of twelve shows the rules work as designed on the cases they were built for. It isn't accuracy on real traffic. The number worth keeping is the gap: the same model output makes eight wrong orders when nothing checks it. Matching is word overlap, so a synonym the catalogue doesn't list will miss. And the ERP is a stand-in; a real one would need its own failure tests."
+    },
+    {
+      "kind": "terminal",
+      "appendix": true,
+      "section": "Routing",
+      "title": "Every request, routed by code",
+      "minutes": 0,
+      "sources": [
+        "captures/build.json"
+      ],
+      "capture": "captures/build.json",
+      "command": "python3 -m core.build",
+      "highlight": "^OK\\s+PR-\\d+ \\w+",
+      "dim": "^\\s+blind:",
+      "size": 18,
+      "cols": 118,
+      "maxLines": 14,
+      "notes": "The build prints each request, its route, the expected route, and what a blind pipeline would have posted instead. All twelve routes match what a careful buyer would do, which is the design test described on the limits slide."
+    },
+    {
+      "kind": "figures",
+      "appendix": true,
+      "section": "Testing",
+      "title": "10 tests, no packages, no network",
+      "minutes": 0,
+      "sources": [
+        "captures/tests.json",
+        "README.md:66-70"
+      ],
+      "items": [
+        {
+          "value": "10",
+          "label": "unit tests, all passing"
+        },
+        {
+          "value": "0",
+          "label": "packages to install"
+        },
+        {
+          "value": "1,500",
+          "label": "sends in the retry test"
+        }
+      ],
+      "notes": "It runs on Python 3.11 with the standard library only. The model's answers are cached, so the tests and the build run offline; a flag calls the model again."
+    }
+  ]
+}
