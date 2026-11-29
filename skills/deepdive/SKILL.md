@@ -74,6 +74,22 @@ refusal, a before and after) over a home screen. Check every image before
 using it: a shot that is mostly page background or mostly empty is cropped
 to the wrong element.
 
+**Take the product's look.** The deck should look like it belongs to the
+product, not to this tool. With the product running:
+
+```bash
+node "$SKILL_DIR/scripts/theme.mjs" http://localhost:3000/ deepdive/theme.json
+```
+
+It measures what the page renders (background, text, muted text, rules, panel
+colour, the one accent the product uses most, and its fonts) and writes a
+theme. Add `"theme": "theme.json"` to deck.json. The product's accent then
+takes the place of the gate colour, so it still marks only checks and each
+slide's point. It reads the dark scheme by default (`--scheme light` for the
+light one); take screenshots in the same scheme so they match. A product with
+no interface (a library, a CLI) has no look to borrow: leave `theme` out and
+the deck uses the house style.
+
 ### 3. Ask one question
 
 Ask the user only what the repo cannot tell you: who the audience is (the
@@ -98,7 +114,7 @@ Use this slide order. Minutes are speaking time and must add up to 10 or less.
 Then 2 to 4 appendix slides (`"appendix": true`) for the follow-ups the panel
 is most likely to ask, using any kind.
 
-Each slide object:
+The deck object is `{"title", "theme", "slides": [...]}`. Each slide object:
 
 ```json
 {"kind": "figures", "section": "What it does", "title": "One sentence that states the point",

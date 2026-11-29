@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
 :root {
-  --slate: #1d232b; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a;
+  --slate: #1d232b; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a; --panel: #161b21;
   --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
   --narrow: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -25,17 +25,19 @@ html, body { margin: 0; height: 100%; background: var(--slate); color: var(--ink
 .margin { grid-row: 1 / 4; padding-left: 64px; padding-right: 24px; padding-top: 8px; color: var(--muted); font-size: 17px; line-height: 1.3; }
 .margin .num { display: block; color: var(--ink); font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
 .margin .section { display: block; }
-h1 { grid-column: 2; margin: 0; max-width: 1080px; font-size: 44px; line-height: 1.16; font-weight: 500; letter-spacing: -0.005em; }
+h1 { grid-column: 2; margin: 0; max-width: 1080px; font-family: var(--display, var(--sans)); font-size: 44px; line-height: 1.16; font-weight: 500; letter-spacing: -0.005em; }
 .canvas { grid-column: 2; min-height: 0; padding-top: 52px; }
 .canvas svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .source { grid-column: 2; color: var(--muted); font-size: 15px; padding-top: 20px; border-top: 1px solid var(--faint); }
 
-svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
+svg text { font-family: var(--narrow); }
+/* Tabular figures only where numbers line up; some fonts also make punctuation fixed-width. */
+svg text.num { font-variant-numeric: tabular-nums; }
 
 /* Product shots: real captured output in a terminal panel, or an embedded image. */
-.shot { border: 1px solid var(--faint); border-radius: 6px; background: #161b21; overflow: hidden; }
+.shot { border: 1px solid var(--faint); border-radius: 6px; background: var(--panel); overflow: hidden; }
 .shot .cmd { padding: 14px 24px; border-bottom: 1px solid var(--faint); color: var(--muted); font: 18px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shot pre { margin: 0; padding: 22px 24px 26px; font: var(--term-size, 22px)/1.55 var(--mono); color: #c3cad3; white-space: pre; overflow: hidden; }
+.shot pre { margin: 0; padding: 22px 24px 26px; font: var(--term-size, 22px)/1.55 var(--mono); color: var(--ink); white-space: pre; overflow: hidden; }
 .shot pre .hl { color: var(--amber); font-weight: 600; }
 .shot pre .dim { color: var(--muted); }
 .shot img { display: block; width: 100%; height: auto; }
@@ -47,7 +49,7 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 /* Cover */
 .slide.cover h1 { display: none; }
 .slide.cover .canvas { grid-row: 1 / 3; padding-top: 40px; }
-.cover-name { font-size: 132px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; margin: 0 0 28px; }
+.cover-name { font-family: var(--display, var(--sans)); font-size: 132px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; margin: 0 0 28px; }
 .cover-line { font-size: 32px; line-height: 1.3; color: var(--ink); margin: 0; max-width: 15em; }
 .cover-figs { display: flex; gap: 56px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--faint); }
 .cover-figs .v { display: block; font-size: 56px; font-weight: 300; font-variant-numeric: tabular-nums; }
@@ -55,7 +57,7 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 .cover-figs .l { display: block; color: var(--muted); font-size: 19px; margin-top: 6px; max-width: 13em; line-height: 1.3; }
 
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 36vh; overflow: auto; padding: 18px 28px 22px;
-  background: #151a20; border-top: 1px solid var(--faint); font-size: 18px; line-height: 1.55; display: none; }
+  background: var(--panel); border-top: 1px solid var(--faint); font-size: 18px; line-height: 1.55; display: none; }
 #notes.open { display: block; }
 #notes p { margin: 0; max-width: 76ch; }
 #notes .meta { color: var(--muted); font-size: 15px; margin-bottom: 6px; }
@@ -77,6 +79,28 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 <script>
 const DECK = __DECK__;
 const K = { ink: "#e9edf2", line: "#56606d", faint: "#343c47", muted: "#8a94a1", amber: "#f2a33a", slate: "#1d232b" };
+
+/**
+ * Wear the product's look when the deck has a theme (from theme.mjs): its background,
+ * text colours, rules, panel colour, its one accent, and its fonts. The accent takes
+ * the place of amber everywhere, so it still marks only gates and each slide's point.
+ */
+function applyTheme(theme) {
+  if (!theme) return;
+  const root = document.documentElement.style;
+  const set = (name, value) => { if (value) root.setProperty(name, value); };
+  set("--slate", theme.bg); set("--ink", theme.ink); set("--muted", theme.muted); set("--line", theme.line);
+  set("--faint", theme.faint); set("--panel", theme.panel); set("--amber", theme.accent);
+  set("--sans", theme.sans); set("--narrow", theme.sans); set("--mono", theme.mono);
+  if (theme.display) set("--display", theme.display);
+  Object.assign(K, { ink: theme.ink || K.ink, line: theme.line || K.line, faint: theme.faint || K.faint,
+    muted: theme.muted || K.muted, amber: theme.accent || K.amber, slate: theme.bg || K.slate });
+  for (const href of theme.fontLinks || []) {
+    const link = document.createElement("link"); link.rel = "stylesheet"; link.href = href; document.head.append(link);
+  }
+  document.documentElement.dataset.mode = theme.mode || "dark";
+}
+applyTheme(DECK.theme);
 const W = 1296; // drawing width: 1600 minus the 208px margin column and 96px right padding
 
 /* ---------- SVG primitives ---------- */
@@ -85,8 +109,8 @@ const svg = (h, body) => `<svg viewBox="0 0 ${W} ${h}" xmlns="http://www.w3.org/
 
 /** One line of text. o: size, weight, fill, anchor, face ("narrow" default, or "sans"). */
 function t(x, y, s, o = {}) {
-  const face = o.face === "sans" ? `font-family="Barlow, Helvetica Neue, Arial, sans-serif"` : "";
-  return `<text x="${x}" y="${y}" ${face} font-size="${o.size || 22}" font-weight="${o.weight || 400}"
+  const face = o.face === "sans" ? `style="font-family: var(--display, var(--sans))"` : "";
+  return `<text x="${x}" y="${y}" ${face} ${o.num ? 'class="num"' : ""} font-size="${o.size || 22}" font-weight="${o.weight || 400}"
     fill="${o.fill || K.ink}" text-anchor="${o.anchor || "start"}">${esc(s)}</text>`;
 }
 
@@ -132,13 +156,13 @@ const defs = `<defs>
 function figures(s) {
   const [lead, ...rest] = s.items;
   // The lead figure takes the left half; the others stack on the right, each under a hairline.
-  let out = t(-6, 168, lead.value, { size: 200, weight: 300, face: "sans", fill: lead.em ? K.amber : K.ink });
+  let out = t(-6, 168, lead.value, { num: true, size: 200, weight: 300, face: "sans", fill: lead.em ? K.amber : K.ink });
   out += block(0, 236, lead.label, 34, { size: 30, face: "sans" }).svg;
   const x = W * 0.56, rowH = 190;
   rest.forEach((it, i) => {
     const y = i * rowH;
     out += line(x, y + 8, W, y + 8, { stroke: K.faint });
-    out += t(x, y + 96, it.value, { size: 76, weight: 300, face: "sans", fill: it.em ? K.amber : K.ink });
+    out += t(x, y + 96, it.value, { num: true, size: 76, weight: 300, face: "sans", fill: it.em ? K.amber : K.ink });
     out += block(x, y + 140, it.label, 44, { size: 23, fill: K.muted, face: "sans" }).svg;
   });
   return svg(Math.max(330, rest.length * rowH), out);
@@ -274,7 +298,7 @@ function estimates(s) {
   let out = "";
   for (const v of [0, 25, 50, 75, 100]) {
     out += line(X(v), top - 10, X(v), H - 44, { stroke: K.faint, w: 1 });
-    out += t(X(v), H - 14, `${v}%`, { size: 18, fill: K.muted, anchor: "middle" });
+    out += t(X(v), H - 14, `${v}%`, { num: true, size: 18, fill: K.muted, anchor: "middle" });
   }
   s.rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2, c = r.em ? K.amber : K.ink;
@@ -283,7 +307,7 @@ function estimates(s) {
     if (r.lo != null) out += line(X(r.lo), y, X(r.hi), y, { stroke: c, w: 2.5 })
       + line(X(r.lo), y - 9, X(r.lo), y + 9, { stroke: c, w: 2 }) + line(X(r.hi), y - 9, X(r.hi), y + 9, { stroke: c, w: 2 });
     out += dot(X(r.value), y, 8, c);
-    out += t(W, y + 11, `${r.value}%`, { size: 34, weight: 500, anchor: "end", fill: c, face: "sans" });
+    out += t(W, y + 11, `${r.value}%`, { num: true, size: 34, weight: 500, anchor: "end", fill: c, face: "sans" });
   });
   return svg(H, out);
 }

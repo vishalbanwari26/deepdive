@@ -1,0 +1,405 @@
+{
+  "title": "loadshift deep dive",
+  "theme": "theme.json",
+  "slides": [
+    {
+      "kind": "cover",
+      "section": "Overview",
+      "name": "loadshift",
+      "line": "Cheapest hours for a flexible load, or an honest refusal.",
+      "figures": [
+        {
+          "value": "4",
+          "label": "ways it refuses to guess",
+          "em": true
+        },
+        {
+          "value": "83",
+          "label": "lines in the planner"
+        }
+      ],
+      "shot": {
+        "image": "img/plan.png"
+      },
+      "minutes": 1,
+      "sources": [
+        "docs/plan.js:36-51",
+        "README.md:5",
+        "deepdive/captures/demo.json"
+      ],
+      "notes": "This is loadshift. You give it a flexible load: power, run time, earliest start, deadline. It finds the cheapest slots on German day-ahead prices and explains the plan in plain words. The point I care about is the refusal. If the data cannot support a plan, it says so. The planner is 83 lines. The README says it was built in about 30 minutes with Claude Code, as a small exercise. I had the agent write it and checked it with the tests, so I will spend my time on decisions, not scale."
+    },
+    {
+      "kind": "pipelines",
+      "section": "The problem",
+      "title": "Start-now plans hide cost; guessed plans hide gaps",
+      "minutes": 1,
+      "lanes": [
+        {
+          "label": "Usual",
+          "muted": true,
+          "steps": [
+            {
+              "text": "Pick an hour"
+            },
+            {
+              "text": "Run the load"
+            },
+            {
+              "text": "Read the invoice"
+            }
+          ]
+        },
+        {
+          "label": "loadshift",
+          "steps": [
+            {
+              "text": "Load limits"
+            },
+            {
+              "text": "Data complete?",
+              "gate": true
+            },
+            {
+              "text": "Cheapest slots"
+            },
+            {
+              "text": "Plain-words plan"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        "README.md:3",
+        "docs/plan.js:36-51"
+      ],
+      "notes": "Day-ahead prices are published once a day and swing a lot inside it. A common default is to run when the shift starts and learn the cost from the invoice. loadshift compares the cheapest slots against starting right away, before the run. The gate before the optimiser is the part I want to defend: it checks that prices cover the whole window, with no holes, before it names any slot."
+    },
+    {
+      "kind": "schematic",
+      "section": "Architecture",
+      "title": "Seven small parts, three gates, one place for logic",
+      "minutes": 2,
+      "nodes": [
+        {
+          "id": "api",
+          "label": "Energy-Charts",
+          "sub": "DE-LU day-ahead, 15 min",
+          "col": 0,
+          "row": 1
+        },
+        {
+          "id": "act",
+          "label": "prices.yml",
+          "sub": "daily cron, tests first",
+          "col": 1,
+          "row": 0,
+          "gate": true
+        },
+        {
+          "id": "fetch",
+          "label": "fetch-prices",
+          "sub": "keeps old file if <96",
+          "col": 1,
+          "row": 1,
+          "gate": true
+        },
+        {
+          "id": "json",
+          "label": "prices.json",
+          "sub": "committed snapshot",
+          "col": 2,
+          "row": 1
+        },
+        {
+          "id": "ui",
+          "label": "index.html",
+          "sub": "form, chart, text",
+          "col": 3,
+          "row": 1
+        },
+        {
+          "id": "plan",
+          "label": "plan.js",
+          "sub": "plan, refuse, explain",
+          "col": 3,
+          "row": 0,
+          "gate": true
+        },
+        {
+          "id": "test",
+          "label": "plan.test",
+          "sub": "8 unit tests",
+          "col": 3,
+          "row": 2
+        }
+      ],
+      "edges": [
+        [
+          "api",
+          "fetch"
+        ],
+        [
+          "act",
+          "fetch"
+        ],
+        [
+          "fetch",
+          "json"
+        ],
+        [
+          "json",
+          "ui"
+        ],
+        [
+          "ui",
+          "plan"
+        ],
+        [
+          "test",
+          "plan"
+        ]
+      ],
+      "sources": [
+        ".github/workflows/prices.yml:3-22",
+        "scripts/fetch-prices.mjs:11",
+        "docs/index.html:78-81",
+        "docs/plan.js",
+        "test/plan.test.mjs"
+      ],
+      "notes": "No build step and no server. A GitHub Action runs daily after the auction. It runs the unit tests first, then fetches prices, then commits the snapshot. The fetch script refuses to overwrite the file if it gets fewer than 96 prices, which is one full day. The page loads the snapshot and imports plan.js directly. All logic is in plan.js, and the tests only touch that file. I kept it this way so the one thing that matters is the one thing that is tested."
+    },
+    {
+      "kind": "terminal",
+      "section": "The product",
+      "title": "Real run: two plans, two refusals",
+      "minutes": 1,
+      "capture": "captures/demo.json",
+      "highlight": "REFUSED|saves €[0-9,]+ \\([0-9]+%\\)",
+      "dim": "^==",
+      "size": 17,
+      "cols": 112,
+      "sources": [
+        "deepdive/captures/demo.json",
+        "deepdive/demo.mjs",
+        "docs/prices.json"
+      ],
+      "notes": "This is real output from the planner on the committed price snapshot, covering Saturday and Sunday the 21st and 22nd of November. The cold store can pause, so it takes scattered cheap slots and saves 138 euros. The furnace needs one block, so it takes the cheapest three hours and saves 349. Compare against starting as early as allowed. The last two runs are refusals: the window runs past the data, or it is shorter than the run."
+    },
+    {
+      "kind": "terminal",
+      "section": "The hard part",
+      "title": "Refusals run in order, and the first one wins",
+      "minutes": 1.5,
+      "capture": "captures/refuse.json",
+      "highlight": "REFUSED",
+      "dim": "^  ",
+      "size": 20,
+      "cols": 78,
+      "steps": [
+        {
+          "stage": "Inputs",
+          "result": "valid"
+        },
+        {
+          "stage": "Coverage",
+          "caught": true,
+          "by": "ends Mon 00:00",
+          "text": "plan.js:41"
+        },
+        {
+          "stage": "Gaps",
+          "result": "not reached"
+        },
+        {
+          "stage": "Length",
+          "result": "not reached"
+        },
+        {
+          "stage": "Plan",
+          "result": "refused",
+          "final": true
+        }
+      ],
+      "sources": [
+        "deepdive/captures/refuse.json",
+        "docs/plan.js:38-46",
+        "test/plan.test.mjs:26-44"
+      ],
+      "notes": "The hard part is not the optimisation. A sliding window is a few lines. The hard part is knowing when not to run it. Four checks come first: sensible inputs, prices covering the whole window, no gaps in the 15-minute series, and a window at least as long as the run. Each has its own message, and the last three have unit tests. The order is the order in the code, so the first failing check is the one the operator sees. The coverage message tells them what to do next."
+    },
+    {
+      "kind": "terms",
+      "section": "Decisions",
+      "title": "Six decisions that keep the planner small",
+      "minutes": 1.5,
+      "items": [
+        {
+          "term": "Refuse, don't guess",
+          "text": "A wrong plan on missing prices costs real money.",
+          "em": true
+        },
+        {
+          "term": "Sliding window",
+          "text": "Exact for one block, no solver needed."
+        },
+        {
+          "term": "Sort for pausable",
+          "text": "Cheapest n slots in any order is optimal."
+        },
+        {
+          "term": "Baseline: start now",
+          "text": "A saving needs an honest comparison."
+        },
+        {
+          "term": "Committed snapshot",
+          "text": "No backend; the data is diffable in git."
+        },
+        {
+          "term": "Tests gate the cron",
+          "text": "A bad edit cannot ship with new prices."
+        }
+      ],
+      "sources": [
+        "docs/plan.js:11-25",
+        "docs/plan.js:48",
+        "README.md:11-15",
+        ".github/workflows/prices.yml:16"
+      ],
+      "notes": "There are no session logs for this repo, and both commits are from the same day, so I show decisions rather than a timeline. Refusing beats guessing: a confident wrong plan is worse than none. For one block, a sliding window is exact. For a load that can pause, the n cheapest slots in any order are optimal, so sorting is enough. The baseline is starting as early as allowed. That is a choice, and I say so on the limits slide. The committed snapshot avoids a backend: the data is public and small."
+    },
+    {
+      "kind": "screenshot",
+      "section": "Result",
+      "title": "An 8 h electrolyser plan saves 8% on this sample",
+      "minutes": 1,
+      "image": "img/full.png",
+      "size": 18,
+      "sources": [
+        "deepdive/img/full.png",
+        "docs/prices.json"
+      ],
+      "notes": "This is the live interface on the same snapshot, with the electrolyser preset: 10 megawatts for 8 hours, split allowed. It saves 1,154 euros, 8 percent, on 80 megawatt-hours. I want to be careful here. This is one weekend, one zone, against one baseline. I do not claim 8 percent as a general result and I have no interval to put on it. The chart shows why: prices on this weekend are fairly flat, so the saving is modest."
+    },
+    {
+      "kind": "terms",
+      "section": "Limits",
+      "title": "What it leaves out, and where I would start",
+      "minutes": 1,
+      "items": [
+        {
+          "term": "Energy price only",
+          "text": "Grid fees, taxes and peak charges often decide the answer.",
+          "em": true
+        },
+        {
+          "term": "No process limits",
+          "text": "Ramps, minimum run and pause times, storage."
+        },
+        {
+          "term": "One zone, one load",
+          "text": "No portfolio, no forecast beyond published prices."
+        },
+        {
+          "term": "Baseline is a choice",
+          "text": "Savings are against start-now, not a real schedule."
+        },
+        {
+          "term": "UI is untested",
+          "text": "Only plan.js has tests; index.html has none."
+        },
+        {
+          "term": "Stale snapshot locally",
+          "text": "This checkout's data ends 22 Nov."
+        }
+      ],
+      "sources": [
+        "README.md:17-20",
+        "test/plan.test.mjs:3",
+        "docs/prices.json"
+      ],
+      "notes": "The README already says the first three. Energy price alone is not what a plant pays, and process constraints often dominate. I would start by adding a per-slot extra cost, such as a peak charge, and minimum run and pause lengths for the pausable case. Also, the interface has no tests. And on my machine the snapshot ends on the 22nd, so the live site's freshness depends on the Action, which I have not verified from here."
+    },
+    {
+      "kind": "terms",
+      "appendix": true,
+      "section": "Appendix",
+      "title": "Tests: what each one pins down",
+      "minutes": 0,
+      "items": [
+        {
+          "term": "Cheapest block",
+          "text": "Lowest consecutive run is found."
+        },
+        {
+          "term": "Cheapest slots",
+          "text": "Split slots come back in time order."
+        },
+        {
+          "term": "Saving",
+          "text": "Cost and baseline cost match by hand."
+        },
+        {
+          "term": "Refusals",
+          "text": "Past data, short window, holes."
+        },
+        {
+          "term": "Explanation",
+          "text": "Says when shifting is pointless."
+        }
+      ],
+      "sources": [
+        "test/plan.test.mjs:8-55"
+      ],
+      "notes": "Eight tests, all passing when I ran npm test on this checkout. They cover the two selectors, the saving arithmetic, three refusals, run merging and the no-point message. Not covered: negative prices, daylight-saving days, and the interface."
+    },
+    {
+      "kind": "pipelines",
+      "appendix": true,
+      "section": "Appendix",
+      "title": "Daily refresh: tests first, commit only on change",
+      "minutes": 0,
+      "lanes": [
+        {
+          "label": "Cron 12:30 UTC",
+          "steps": [
+            {
+              "text": "npm test",
+              "gate": true
+            },
+            {
+              "text": "Fetch prices",
+              "gate": true
+            },
+            {
+              "text": "Diff file"
+            },
+            {
+              "text": "Commit, push"
+            }
+          ]
+        },
+        {
+          "label": "Manual",
+          "muted": true,
+          "steps": [
+            {
+              "text": "workflow_dispatch"
+            },
+            {
+              "text": "Same steps"
+            },
+            {
+              "text": "Same gates"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        ".github/workflows/prices.yml:3-23",
+        "scripts/fetch-prices.mjs:11"
+      ],
+      "notes": "The workflow runs at 12:30 UTC, after the day-ahead results are out. Tests run first, so a broken planner stops the refresh. The fetch script throws on fewer than 96 prices, which keeps the old file. The commit step only commits if the file changed. Manual dispatch runs the same steps."
+    }
+  ]
+}

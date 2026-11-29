@@ -1,0 +1,15 @@
+{
+  "mode": "dark",
+  "bg": "#0d1117",
+  "ink": "#e6edf3",
+  "muted": "#8b97a5",
+  "panel": "#161a20",
+  "line": "#3d4147",
+  "accent": "#f5b83d",
+  "display": "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+  "sans": "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+  "mono": null,
+  "fontLinks": [],
+  "source": "http://localhost:3102/",
+  "faint": "#23272d"
+}

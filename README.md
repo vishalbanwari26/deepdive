@@ -39,13 +39,13 @@ Or copy `skills/deepdive/` into your agent's skills folder.
 
 The eight slides: what it does, the problem, the architecture, the product doing its job, the hardest case, the decisions, the results, and the limits.
 
-![The pr-to-po slide showing the eight wrong orders a pipeline without checks would place](docs/assets/slide-pr-to-po.png)
+![The pr-to-po cover slide, in pr-to-po's own colours and fonts](docs/assets/slide-pr-to-po.png)
 
 ## How it works
 
 1. **Collect.** `collect.py` reads the module sizes, imports between modules, tests, commits, the README lines that contain numbers, and the decision sentences from the local agent sessions that edited the repo.
-2. **Capture.** `capture.py` runs the product and saves exactly what it printed. For a web interface, `shoot.mjs` drives headless Chrome and saves one element at 2x, after clicking into the state that matters.
-3. **Write.** One graphic per slide, titles of ten words or fewer, the story in the speaker notes. The style is a schematic: one accent colour, used only for the checks that stopped something.
+2. **Capture.** `capture.py` runs the product and saves exactly what it printed. For a web interface, `shoot.mjs` drives headless Chrome and saves one element at 2x, after clicking into the state that matters, and `theme.mjs` reads its look.
+3. **Write.** One graphic per slide, titles of ten words or fewer, the story in the speaker notes. The deck wears the product's own look: `theme.mjs` reads the colours and fonts the running product renders, and its accent marks only the checks that stopped something. A CLI or library with no interface gets a clean house style.
 4. **Check.** `render.py` refuses a slide with no source or no notes, a title over ten words, or main slides that run over the slot.
 
 ## Rules it keeps
@@ -60,10 +60,14 @@ Everything. The scripts read your repo and your local session logs and write fil
 
 ## Examples
 
+auditfix is a CLI, so it uses the house style. pr-to-po and loadshift wear their own products' colours and fonts.
+
+
 | Repo | Deck | Questions |
 |---|---|---|
 | [auditfix](https://github.com/vishalbanwari26/auditfix): an agent that proposes database fixes and proves them first | [examples/auditfix/deck.html](examples/auditfix/deck.html) | [qa.md](examples/auditfix/qa.md) |
 | [pr-to-po](https://github.com/vishalbanwari26/pr-to-po): purchase requests to checked purchase orders | [examples/pr-to-po/deck.html](examples/pr-to-po/deck.html) | [qa.md](examples/pr-to-po/qa.md) |
+| [loadshift](https://github.com/vishalbanwari26/loadshift): cheapest hours for a flexible load, made by a fresh install on a repo the skill had never seen | [examples/loadshift/deck.html](examples/loadshift/deck.html) | [qa.md](examples/loadshift/qa.md) |
 
 ## Layout
 
@@ -74,9 +78,11 @@ skills/deepdive/
   scripts/collect.py     facts from git, files, README and sessions
   scripts/capture.py     run a command, save its exact output
   scripts/shoot.mjs      2x element screenshots with headless Chrome
+  scripts/theme.mjs      read a running product's colours and fonts
+  scripts/cdp.mjs        the small Chrome DevTools client both use
   scripts/render.py      check the deck, embed captures and images
   scripts/template.html  the slide renderer
-examples/                two decks with their inputs
+examples/                three decks with their inputs and themes
 docs/                    the landing page
 ```
 

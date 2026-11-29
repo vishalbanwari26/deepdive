@@ -1,5 +1,6 @@
 {
   "title": "pr-to-po, a project deep dive",
+  "theme": "theme.json",
   "slides": [
     {
       "kind": "cover",

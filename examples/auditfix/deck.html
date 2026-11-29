@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
 :root {
-  --slate: #1d232b; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a;
+  --slate: #1d232b; --ink: #e9edf2; --line: #56606d; --faint: #343c47; --muted: #8a94a1; --amber: #f2a33a; --panel: #161b21;
   --sans: "Barlow", "Helvetica Neue", Arial, sans-serif;
   --narrow: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -25,17 +25,19 @@ html, body { margin: 0; height: 100%; background: var(--slate); color: var(--ink
 .margin { grid-row: 1 / 4; padding-left: 64px; padding-right: 24px; padding-top: 8px; color: var(--muted); font-size: 17px; line-height: 1.3; }
 .margin .num { display: block; color: var(--ink); font-size: 34px; font-weight: 300; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
 .margin .section { display: block; }
-h1 { grid-column: 2; margin: 0; max-width: 1080px; font-size: 44px; line-height: 1.16; font-weight: 500; letter-spacing: -0.005em; }
+h1 { grid-column: 2; margin: 0; max-width: 1080px; font-family: var(--display, var(--sans)); font-size: 44px; line-height: 1.16; font-weight: 500; letter-spacing: -0.005em; }
 .canvas { grid-column: 2; min-height: 0; padding-top: 52px; }
 .canvas svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .source { grid-column: 2; color: var(--muted); font-size: 15px; padding-top: 20px; border-top: 1px solid var(--faint); }
 
-svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
+svg text { font-family: var(--narrow); }
+/* Tabular figures only where numbers line up; some fonts also make punctuation fixed-width. */
+svg text.num { font-variant-numeric: tabular-nums; }
 
 /* Product shots: real captured output in a terminal panel, or an embedded image. */
-.shot { border: 1px solid var(--faint); border-radius: 6px; background: #161b21; overflow: hidden; }
+.shot { border: 1px solid var(--faint); border-radius: 6px; background: var(--panel); overflow: hidden; }
 .shot .cmd { padding: 14px 24px; border-bottom: 1px solid var(--faint); color: var(--muted); font: 18px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shot pre { margin: 0; padding: 22px 24px 26px; font: var(--term-size, 22px)/1.55 var(--mono); color: #c3cad3; white-space: pre; overflow: hidden; }
+.shot pre { margin: 0; padding: 22px 24px 26px; font: var(--term-size, 22px)/1.55 var(--mono); color: var(--ink); white-space: pre; overflow: hidden; }
 .shot pre .hl { color: var(--amber); font-weight: 600; }
 .shot pre .dim { color: var(--muted); }
 .shot img { display: block; width: 100%; height: auto; }
@@ -47,7 +49,7 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 /* Cover */
 .slide.cover h1 { display: none; }
 .slide.cover .canvas { grid-row: 1 / 3; padding-top: 40px; }
-.cover-name { font-size: 132px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; margin: 0 0 28px; }
+.cover-name { font-family: var(--display, var(--sans)); font-size: 132px; font-weight: 500; letter-spacing: -0.02em; line-height: 1; margin: 0 0 28px; }
 .cover-line { font-size: 32px; line-height: 1.3; color: var(--ink); margin: 0; max-width: 15em; }
 .cover-figs { display: flex; gap: 56px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--faint); }
 .cover-figs .v { display: block; font-size: 56px; font-weight: 300; font-variant-numeric: tabular-nums; }
@@ -55,7 +57,7 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 .cover-figs .l { display: block; color: var(--muted); font-size: 19px; margin-top: 6px; max-width: 13em; line-height: 1.3; }
 
 #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 36vh; overflow: auto; padding: 18px 28px 22px;
-  background: #151a20; border-top: 1px solid var(--faint); font-size: 18px; line-height: 1.55; display: none; }
+  background: var(--panel); border-top: 1px solid var(--faint); font-size: 18px; line-height: 1.55; display: none; }
 #notes.open { display: block; }
 #notes p { margin: 0; max-width: 76ch; }
 #notes .meta { color: var(--muted); font-size: 15px; margin-bottom: 6px; }
@@ -77,6 +79,28 @@ svg text { font-family: var(--narrow); font-variant-numeric: tabular-nums; }
 <script>
 const DECK = {"title": "auditfix, a project deep dive", "slides": [{"kind": "cover", "section": "auditfix", "name": "auditfix", "line": "An agent that fixes policy gaps in a database, and proves each fix first.", "minutes": 1, "sources": ["examples/live_runs.json, run 2", "README.md:51"], "figures": [{"value": "3 of 4", "label": "live runs verified", "em": true}, {"value": "0 bytes", "label": "written to the real database"}], "shot": {"hideCommand": true, "highlight": "FOREIGN KEY\\(user_id\\) REFERENCES users\\(id\\)", "dim": "^--", "size": 19, "cols": 62, "command": "jq -r '.run_2_job.migration.sql' examples/live_runs.json", "output": "BEGIN TRANSACTION;\n-- Recreate access_log with foreign key constraint, preserving existing data and nullability\nCREATE TABLE access_log_new (\n  user_id INTEGER,\n  action TEXT,\n  ip TEXT,\n  at TEXT,\n  FOREIGN KEY(user_id) REFERENCES users(id)\n);\nINSERT INTO access_log_new (user_id, action, ip, at)\nSELECT user_id, action, ip, at FROM access_log;\nDROP TABLE access_log;\nALTER TABLE access_log_new RENAME TO access_log;\n-- Add retention_date column to backups table\nALTER TABLE backups ADD COLUMN retention_date TEXT;\nCOMMIT;"}, "notes": "auditfix reads a database, audits it against a written policy, and proposes a SQL migration to fix what it finds. On the right is a real migration it wrote in a live run: it rebuilds access_log with the foreign key the policy asks for. That one passed on the third attempt, and I'll show you why. Three of four live runs ended with a verified migration, and the real database was never written to."}, {"kind": "pipelines", "section": "The problem", "title": "Writing the SQL is easy. Trusting it is not.", "minutes": 1, "sources": ["README.md:3", "README.md:57-64"], "lanes": [{"label": "Usual", "muted": true, "steps": [{"text": "Model writes SQL"}, {"text": "Run on production"}, {"text": "Hope"}]}, {"label": "auditfix", "steps": [{"text": "Cites a real clause", "gate": true}, {"text": "Second model agrees", "gate": true}, {"text": "Runs on a copy", "gate": true}, {"text": "Finding resolved", "gate": true}, {"text": "Human decides"}]}], "notes": "The usual pattern is to let a model write SQL and run it. Nothing is checked. In auditfix every model output has to pass a gate, the amber mark, before it moves on. A finding has to cite a clause that exists. A second, larger model has to agree the clause supports it. The migration runs on a copy, and the judge checks the finding is really resolved. If anything fails, the error goes back to the writer, three attempts at most. A human gets a proposal, never a change."}, {"kind": "schematic", "section": "Architecture", "title": "A gate after every model step", "minutes": 2, "sources": ["app/graph.py", "app/main.py", "imports between app modules"], "nodes": [{"id": "api", "label": "FastAPI", "sub": "202 + job id", "col": 0, "row": 0}, {"id": "store", "label": "Job store", "sub": "SQLite", "col": 0, "row": 2}, {"id": "runner", "label": "Runner", "sub": "asyncio", "col": 1, "row": 1}, {"id": "auditor", "label": "Auditor", "sub": "read-only tools", "col": 2, "row": 0}, {"id": "grounding", "label": "Grounding", "sub": "allowlist", "col": 2, "row": 1, "gate": true}, {"id": "judge", "label": "Judge", "sub": "gpt-oss-120b", "col": 2, "row": 2, "gate": true}, {"id": "engineer", "label": "Engineer", "sub": "gpt-oss-20b", "col": 3, "row": 0}, {"id": "sandbox", "label": "Sandbox", "sub": "copy of the DB", "col": 3, "row": 1, "gate": true}, {"id": "recheck", "label": "Recheck", "sub": "gpt-oss-120b", "col": 3, "row": 2, "gate": true}, {"id": "out", "label": "Proposal", "col": 4, "row": 2}], "edges": [["api", "runner"], ["store", "runner"], ["runner", "auditor"], ["auditor", "grounding"], ["grounding", "judge"], ["judge", "engineer"], ["engineer", "sandbox"], ["sandbox", "recheck"], ["recheck", "engineer", "retry ×3"], ["recheck", "out"]], "notes": "The API saves a job and returns 202 straight away, and a runner starts a LangGraph pipeline in an asyncio task. The auditor is an agent loop with two read-only tools. Its report goes through a deterministic allowlist, then the judge. Only supported findings reach the engineer, a smaller model. Its migration goes through the sandbox, then the recheck, and any failure loops back with the error. The amber boxes are the gates. The writer never grades itself."}, {"kind": "terminal", "section": "The sandbox", "title": "Four unsafe migrations, four refusals", "minutes": 1, "sources": ["captures/sandbox.json", "app/sandbox.py", "tests/test_sandbox.py"], "command": "python -m examples.sandbox_demo", "highlight": "^(REFUSED|PASS)", "size": 23, "cols": 84, "notes": "This is the sandbox on its own, no model involved, running five migrations against invented databases. One passes. Four are refused, each with a reason a person can read: an orphan row that would break a foreign key, rows lost by a drop and recreate, an ATTACH to another database, and a runaway query. It copies the database, applies the migration to the copy, checks it, and deletes the copy. The real file is never opened for writing.", "output": "PASS    add a foreign key (clean data)\nREFUSED add a foreign key (one orphan row)\n        foreign key violations: 1 row(s), e.g. access_log rowid 4 references a missing row in users\nREFUSED drop and recreate users (loses rows)\n        rows lost in users: 3 -> 0\nREFUSED ATTACH a second database\n        SQL error: not authorized\nREFUSED runaway query\n        timed out\n\nThe real database file was never written to."}, {"kind": "terminal", "section": "The hard part", "title": "Run 2: wrong twice, caught twice", "minutes": 1.5, "sources": ["captures/run2.json", "examples/live_runs.json, run 2", "README.md:54"], "hideCommand": true, "highlight": "^attempt \\d", "size": 26, "cols": 76, "notes": "This is the real retry history from a live run. Attempt one looked fine, but the recheck found policy clause 2.2 still unresolved. Attempt two added a CHECK constraint, and the sandbox caught that the existing rows would violate it, with SQLite's own error. Attempt three passed both. Each error was the input to the next attempt. Without the gates, attempt one would have been handed to someone as a fix.", "steps": [{"stage": "Attempt 1", "caught": true, "by": "Caught by recheck"}, {"stage": "Attempt 2", "caught": true, "by": "Caught by sandbox"}, {"stage": "Attempt 3", "result": "Passed both"}, {"stage": "Result", "result": "Proposal", "final": true}], "command": "jq -r '.run_2_job.migration.history[] | \"attempt \\(.attempt)   \\(.error // \"passed sandbox and recheck\")\"' examples/live_runs.json", "output": "attempt 1   [POL-2.2] still unresolved: Columns remain NOT NULL but `at` is still TEXT, not a typed UTC timestamp.\nattempt 2   SQL error: CHECK constraint failed: at GLOB '*T*Z'\nattempt 3   passed sandbox and recheck"}, {"kind": "chronology", "section": "Decisions", "title": "Most decisions were about failure", "minutes": 1.5, "sources": ["build session 898a38d7", "commit 1d96775", "README.md:137-144"], "events": [{"date": "9 Nov", "title": "Jobs survive restarts"}, {"date": "9 Nov", "title": "Tool errors are data"}, {"date": "10 Nov", "title": "Declines are listed"}, {"date": "11 Nov", "title": "Fail fast at token caps", "em": true}, {"date": "12 Nov", "title": "Four runs, not one"}], "notes": "I built this with a coding agent and made the design calls myself; the session log records each one. Almost all of them were about failure. A job interrupted by a restart is marked failed with a reason instead of saying running forever. Tool errors come back as data the agent can act on. Findings the engineer can't fix are listed, never dropped. At Groq's daily token cap, calls used to hang for three minutes each; now they stop at once. And because the auditor varies, I ran it four times, not once."}, {"kind": "estimates", "section": "Results", "title": "A good judge is still not enough", "minutes": 1, "sources": ["README.md:165-166", "evals/aggrefact.py"], "rows": [{"label": "gpt-oss-120b", "sub": "accuracy", "value": 86, "lo": 78, "hi": 91}, {"label": "qwen3.8-27b", "sub": "accuracy", "value": 81, "lo": 72, "hi": 87}, {"label": "Wrongly accepted", "sub": "unsupported claims", "value": 14, "lo": 7, "hi": 28, "em": true}], "notes": "I measured the judge on 100 rows of LLM-AggreFact, a public benchmark. The pipeline's judge got 86%, with a 95% interval of 78 to 91. Qwen got 81%, and the intervals overlap, so I can't call one better. The amber row is the one that matters: both accepted about one unsupported claim in seven. That's why the judge is never the only gate."}, {"kind": "terms", "section": "Limits", "title": "What it still gets wrong", "minutes": 1, "sources": ["README.md:55", "README.md:149-152"], "items": [{"term": "Cosmetic fixes pass", "text": "TEXT to DATETIME fooled the judge", "em": true}, {"term": "Declines go unchecked", "text": "Fixable findings get declined"}, {"term": "Rows, not contents", "text": "Dropping a column passes"}, {"term": "Four runs", "text": "An example, not a rate"}], "notes": "Run four is the honest weak spot. The engineer changed a column from TEXT to DATETIME, which in SQLite changes nothing, and the judge accepted it, because it reads schema text, not behaviour. Next would be a check on stored values. The engineer also declines findings it could fix, and nothing checks that. The sandbox counts rows, so dropping a column passes. And four runs are an example, not a success rate; the next step is a labelled eval set on this policy."}, {"kind": "terms", "appendix": true, "section": "Constraints", "title": "Built for a small model on a free API", "minutes": 0, "sources": ["README.md:137-144", "README.md:155"], "items": [{"term": "Small writer", "text": "gpt-oss-20b, reasoning set to low"}, {"term": "Free tier", "text": "Rate limits and token caps are normal"}, {"term": "One process", "text": "asyncio and SQLite"}, {"term": "Fake data only", "text": "Only schema and fake rows reach a model"}], "notes": "With full reasoning, gpt-oss-20b failed Groq's JSON mode three times out of three; with low effort it worked three out of three. On the free tier, rate limits, daily caps and parse errors happen, so they are retried or fail fast. Everything runs in one process."}, {"kind": "terms", "appendix": true, "section": "Trade-offs", "title": "Choices I would defend", "minutes": 0, "sources": ["README.md:137-141"], "items": [{"term": "asyncio, not Celery", "text": "Until jobs must survive restarts"}, {"term": "SQLite, not Postgres", "text": "Until there are several workers"}, {"term": "Allowlist first", "text": "The judge can't argue past it"}, {"term": "Writer never grades itself", "text": "20b writes, 120b judges"}], "notes": "For 'why not Celery': the job is saved before the task starts and interrupted jobs are marked failed, which is enough for one process. With several workers, or a need to resume jobs, I'd switch, and move to Postgres at the same time."}, {"kind": "figures", "appendix": true, "section": "Testing", "title": "189 offline tests, no network", "minutes": 0, "sources": ["pytest --collect-only", "README.md:111"], "items": [{"value": "189", "label": "tests, scripted model clients"}, {"value": "~4 s", "label": "full suite"}, {"value": "2", "label": "separate model evals"}], "notes": "The unit tests prove the control flow with scripted model clients: retries, caps, failure states, the trace surviving a failed job. They say nothing about model quality, which is why the judge benchmark and the live runs are separate evals."}]};
 const K = { ink: "#e9edf2", line: "#56606d", faint: "#343c47", muted: "#8a94a1", amber: "#f2a33a", slate: "#1d232b" };
+
+/**
+ * Wear the product's look when the deck has a theme (from theme.mjs): its background,
+ * text colours, rules, panel colour, its one accent, and its fonts. The accent takes
+ * the place of amber everywhere, so it still marks only gates and each slide's point.
+ */
+function applyTheme(theme) {
+  if (!theme) return;
+  const root = document.documentElement.style;
+  const set = (name, value) => { if (value) root.setProperty(name, value); };
+  set("--slate", theme.bg); set("--ink", theme.ink); set("--muted", theme.muted); set("--line", theme.line);
+  set("--faint", theme.faint); set("--panel", theme.panel); set("--amber", theme.accent);
+  set("--sans", theme.sans); set("--narrow", theme.sans); set("--mono", theme.mono);
+  if (theme.display) set("--display", theme.display);
+  Object.assign(K, { ink: theme.ink || K.ink, line: theme.line || K.line, faint: theme.faint || K.faint,
+    muted: theme.muted || K.muted, amber: theme.accent || K.amber, slate: theme.bg || K.slate });
+  for (const href of theme.fontLinks || []) {
+    const link = document.createElement("link"); link.rel = "stylesheet"; link.href = href; document.head.append(link);
+  }
+  document.documentElement.dataset.mode = theme.mode || "dark";
+}
+applyTheme(DECK.theme);
 const W = 1296; // drawing width: 1600 minus the 208px margin column and 96px right padding
 
 /* ---------- SVG primitives ---------- */
@@ -85,8 +109,8 @@ const svg = (h, body) => `<svg viewBox="0 0 ${W} ${h}" xmlns="http://www.w3.org/
 
 /** One line of text. o: size, weight, fill, anchor, face ("narrow" default, or "sans"). */
 function t(x, y, s, o = {}) {
-  const face = o.face === "sans" ? `font-family="Barlow, Helvetica Neue, Arial, sans-serif"` : "";
-  return `<text x="${x}" y="${y}" ${face} font-size="${o.size || 22}" font-weight="${o.weight || 400}"
+  const face = o.face === "sans" ? `style="font-family: var(--display, var(--sans))"` : "";
+  return `<text x="${x}" y="${y}" ${face} ${o.num ? 'class="num"' : ""} font-size="${o.size || 22}" font-weight="${o.weight || 400}"
     fill="${o.fill || K.ink}" text-anchor="${o.anchor || "start"}">${esc(s)}</text>`;
 }
 
@@ -132,13 +156,13 @@ const defs = `<defs>
 function figures(s) {
   const [lead, ...rest] = s.items;
   // The lead figure takes the left half; the others stack on the right, each under a hairline.
-  let out = t(-6, 168, lead.value, { size: 200, weight: 300, face: "sans", fill: lead.em ? K.amber : K.ink });
+  let out = t(-6, 168, lead.value, { num: true, size: 200, weight: 300, face: "sans", fill: lead.em ? K.amber : K.ink });
   out += block(0, 236, lead.label, 34, { size: 30, face: "sans" }).svg;
   const x = W * 0.56, rowH = 190;
   rest.forEach((it, i) => {
     const y = i * rowH;
     out += line(x, y + 8, W, y + 8, { stroke: K.faint });
-    out += t(x, y + 96, it.value, { size: 76, weight: 300, face: "sans", fill: it.em ? K.amber : K.ink });
+    out += t(x, y + 96, it.value, { num: true, size: 76, weight: 300, face: "sans", fill: it.em ? K.amber : K.ink });
     out += block(x, y + 140, it.label, 44, { size: 23, fill: K.muted, face: "sans" }).svg;
   });
   return svg(Math.max(330, rest.length * rowH), out);
@@ -274,7 +298,7 @@ function estimates(s) {
   let out = "";
   for (const v of [0, 25, 50, 75, 100]) {
     out += line(X(v), top - 10, X(v), H - 44, { stroke: K.faint, w: 1 });
-    out += t(X(v), H - 14, `${v}%`, { size: 18, fill: K.muted, anchor: "middle" });
+    out += t(X(v), H - 14, `${v}%`, { num: true, size: 18, fill: K.muted, anchor: "middle" });
   }
   s.rows.forEach((r, i) => {
     const y = top + i * rowH + rowH / 2, c = r.em ? K.amber : K.ink;
@@ -283,7 +307,7 @@ function estimates(s) {
     if (r.lo != null) out += line(X(r.lo), y, X(r.hi), y, { stroke: c, w: 2.5 })
       + line(X(r.lo), y - 9, X(r.lo), y + 9, { stroke: c, w: 2 }) + line(X(r.hi), y - 9, X(r.hi), y + 9, { stroke: c, w: 2 });
     out += dot(X(r.value), y, 8, c);
-    out += t(W, y + 11, `${r.value}%`, { size: 34, weight: 500, anchor: "end", fill: c, face: "sans" });
+    out += t(W, y + 11, `${r.value}%`, { num: true, size: 34, weight: 500, anchor: "end", fill: c, face: "sans" });
   });
   return svg(H, out);
 }

@@ -130,14 +130,15 @@ a:hover { text-decoration-color: var(--amber); }
 
   <section class="example" aria-labelledby="example-h">
     <div class="example-head">
-      <h2 id="example-h">Two decks it made</h2>
+      <h2 id="example-h">Three decks it made</h2>
       <div class="tabs" role="tablist" aria-label="Example decks">
         <button type="button" role="tab" aria-selected="true" data-deck="decks/auditfix.html" data-repo="auditfix">auditfix</button>
         <button type="button" role="tab" aria-selected="false" data-deck="decks/pr-to-po.html" data-repo="pr-to-po">pr-to-po</button>
+        <button type="button" role="tab" aria-selected="false" data-deck="decks/loadshift.html" data-repo="loadshift">loadshift</button>
       </div>
     </div>
     <div class="frame"><iframe id="deck" src="decks/auditfix.html" title="Example deep-dive deck" loading="lazy"></iframe></div>
-    <p class="note">Click the deck, then <kbd>→</kbd> to move and <kbd>N</kbd> for the speaker notes. Made from <a id="repo-link" href="https://github.com/vishalbanwari26/auditfix">vishalbanwari26/auditfix</a>, with no edits to the slides.</p>
+    <p class="note">Click the deck, then <kbd>→</kbd> to move and <kbd>N</kbd> for the speaker notes. Made from <a id="repo-link" href="https://github.com/vishalbanwari26/auditfix">vishalbanwari26/auditfix</a>.</p>
   </section>
 
   <section class="section" aria-labelledby="get-h">
@@ -145,6 +146,7 @@ a:hover { text-decoration-color: var(--amber); }
     <ul class="rows">
       <li><b>Eight slides, ten minutes</b><span>Impact, problem, architecture, the product working, the hard part, decisions, results, limits. Plus an appendix for the follow-ups.</span></li>
       <li><b>The product, not a mock</b><span>Terminal output captured from a real run, or screenshots of the real interface at 2x.</span></li>
+      <li><b>In the product's own look</b><span>It reads the colours and fonts your product actually renders, so the deck looks like it belongs to it. A CLI gets a clean house style.</span></li>
       <li><b class="em">Every number sourced</b><span>A slide with no source is refused. Conflicts it finds, like a README that disagrees with the test run, are reported to you.</span></li>
       <li><b>The hard questions</b><span>A Q&amp;A sheet of what the panel is likely to ask, the hard ones included, each with an honest answer and its source.</span></li>
     </ul>
@@ -154,7 +156,7 @@ a:hover { text-decoration-color: var(--amber); }
     <h2 id="how-h">How it works</h2>
     <ol class="steps">
       <li><span class="tick"></span><span class="n">1</span><b>Collect</b><span>Modules, imports, tests, commits, README numbers, and decisions from the agent sessions that edited the repo.</span></li>
-      <li><span class="tick"></span><span class="n">2</span><b>Capture</b><span>Runs the product and saves exactly what it printed, or shoots the web UI with headless Chrome.</span></li>
+      <li><span class="tick"></span><span class="n">2</span><b>Capture</b><span>Runs the product and saves exactly what it printed, shoots the web UI with headless Chrome, and reads its colours and fonts.</span></li>
       <li><span class="tick"></span><span class="n">3</span><b>Write</b><span>One graphic per slide. Titles of ten words or fewer. The story goes in the speaker notes.</span></li>
       <li><span class="tick gate"></span><span class="n">4</span><b>Check</b><span>The renderer refuses unsourced slides, long titles and decks over the slot. Output is one HTML file.</span></li>
     </ol>

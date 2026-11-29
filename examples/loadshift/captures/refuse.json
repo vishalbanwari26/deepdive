@@ -1,0 +1,7 @@
+{
+  "command": "node deepdive/refuse.mjs",
+  "output": "zero power             REFUSED\n  Power and run time must be above zero.\npast published data    REFUSED\n  Prices are only published up to Mon 00:00. Shorten the window or wait for the next auction (about 13:00 the day before).\nwindow too short       REFUSED\n  The window is 2 h long but the load needs 3 h.\ninside the data        plan ok",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:51:23+00:00",
+  "repo": "freshrun"
+}

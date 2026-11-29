@@ -1,0 +1,7 @@
+{
+  "command": "node deepdive/demo.mjs | grep -v -e avoids -e '^$'",
+  "output": "== Cold store 1.5 MW, 6 h, can pause\nPLAN\n  Run Sat 02:45 to 03:00, Sat 03:15 to 05:00, Sat 10:30 to 14:30, at an average of 161 €/MWh.\n  Starting as early as allowed would average 177 €/MWh. The plan saves €138 (9%) on 9.0 MWh.\n== Batch furnace 4 MW, 3 h, one block\nPLAN\n  Run Sat 11:15 to 14:15, at an average of 152 €/MWh.\n  Starting as early as allowed would average 181 €/MWh. The plan saves €349 (16%) on 12.0 MWh.\n== Window runs past published prices\nREFUSED\n  Prices are only published up to Mon 00:00. Shorten the window or wait for the next auction (about 13:00 the day before).\n== Window shorter than run time\nREFUSED\n  The window is 2 h long but the load needs 3 h.",
+  "exit_code": 0,
+  "ran_at": "2026-11-28T23:53:13+00:00",
+  "repo": "freshrun"
+}

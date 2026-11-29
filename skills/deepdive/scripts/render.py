@@ -57,7 +57,9 @@ def embed_shot(shot: dict, base: Path) -> None:
 
 
 def embed(deck: dict, base: Path) -> dict:
-    """Inline every capture and image the deck refers to."""
+    """Inline the theme and every capture and image the deck refers to."""
+    if isinstance(deck.get("theme"), str):
+        deck["theme"] = json.loads((base / deck["theme"]).read_text())
     for slide in deck["slides"]:
         if slide.get("kind") in ("terminal", "screenshot"):
             embed_shot(slide, base)
